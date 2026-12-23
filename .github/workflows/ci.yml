@@ -7,13 +7,16 @@ on:
 
 jobs:
   build-test:
-    runs-on: macos-15
+    runs-on: macos-26
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
       - name: Install xcodegen
         run: brew install xcodegen
       - name: Generate Xcode project
         run: xcodegen generate
+      - name: Node contract tests
+        run: node --test scripts/*.test.js
       - name: Build and run unit tests
         run: |
           xcodebuild test \
