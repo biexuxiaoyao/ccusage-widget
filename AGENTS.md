@@ -30,6 +30,8 @@
 - `scripts/` — `build.sh` / `test.sh` / `install.sh` / `uninstall.sh` / `doctor.sh`（构建测试安装卸载诊断）、`package.sh`（组合入口）、`env.sh`（node/ccusage 环境探测，供 source）、`refresh-usage.sh` + `merge-usage.js`（数据刷新）、`make-icon.swift`
 - `Localization/{zh-Hans,en}.lproj/` — 全部 UI 文案的唯一来源
 - `Config/` — extension entitlements 与 info plist
+- `docs/data-contract.md` — usage.json / refresh-state.json 字段契约（改数据层字段前必读，改后同步）
+- `docs/troubleshooting.md` — 可公开排障指南（gallery 不显示 / 数据不更新 / 语言切换 / Material）
 - 深入文档：已知坑与 widget 通用清单已移出仓库，存于维护者本地手记（仓库同级 `../macos-widget-dev-notes.md`，外部贡献者环境中可能不存在）；改动前必读，新坑追加到该手记
 
 ## 关键约定（违反会出错）

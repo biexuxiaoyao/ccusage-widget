@@ -1,5 +1,7 @@
 # CCUsageWidget
 
+English | [简体中文](README.md)
+
 [![CI](https://github.com/biexuxiaoyao/ccusage-widget/actions/workflows/ci.yml/badge.svg)](https://github.com/biexuxiaoyao/ccusage-widget/actions/workflows/ci.yml)
 
 macOS 原生 WidgetKit 桌面小组件：把 [ccusage](https://github.com/ryoppippi/ccusage) 的本地用量（今日 / 周 / 月成本与 tokens、按工具占比）渲染成桌面 / 通知中心卡片。**无常驻进程**——数据由 launchd 定时刷新为本地 JSON，WidgetKit 由系统渲染。
@@ -30,15 +32,40 @@ macOS 原生 WidgetKit 桌面小组件：把 [ccusage](https://github.com/ryoppi
 
 ## 构建与安装
 
+### 贡献者验证路径（不改动系统）
+
+只验证代码能编译、测试能过时，用三件套——不写 `/Applications`、不注册 launchd：
+
 ```sh
-./scripts/package.sh
-# xcodegen generate → xcodebuild → 补 plist → 拷贝资源 → ad-hoc 签名
-# → 装到 /Applications → 装载 launchd 刷新任务（每 600s）
+./scripts/doctor.sh    # 环境诊断（只读）：工具链 / node / ccusage / launchd / 数据文件，逐项 OK/WARN/FAIL
+./scripts/build.sh     # 纯构建：xcodegen generate + xcodebuild → build/（日志 /tmp/ccusage-widget-build.log）
+./scripts/test.sh      # Swift 单测（Tests/CCUsageCoreTests）+ node 契约测试（scripts/*.test.js）
 ```
 
-构建后右键桌面 → Edit Widgets → 搜 "ccusage" → 拖入。宿主 app（`/Applications/CCUsageWidget.app`）提供状态窗口，可手动 Refresh。
+### 安装到本机
+
+```sh
+./scripts/build.sh      # 先构建（install.sh 依赖其产物）
+./scripts/install.sh    # 补 plist/资源 → ad-hoc 签名 → 装到 /Applications → 注册 launchd 刷新任务（每 600s）
+```
+
+一步到位的组合入口（= `build.sh` + `install.sh`，行为向后兼容）：
+
+```sh
+./scripts/package.sh
+```
+
+卸载（停 launchd 任务、删 plist 与 `/Applications/CCUsageWidget.app`，支持 `--dry-run` 预览）：
+
+```sh
+./scripts/uninstall.sh
+```
+
+安装后右键桌面 → Edit Widgets → 搜 "ccusage" → 拖入。宿主 app（`/Applications/CCUsageWidget.app`）提供状态窗口，可手动 Refresh。
 
 签名说明：默认 ad-hoc（`CODE_SIGN_IDENTITY="-"`）即可本地运行；需要分发 / 公证时用环境变量 `CCUSAGE_SIGN_IDENTITY` 覆盖。
+
+排障见 [docs/troubleshooting.md](docs/troubleshooting.md)；数据文件字段契约见 [docs/data-contract.md](docs/data-contract.md)。
 
 ## 架构
 
@@ -62,9 +89,30 @@ WidgetKit extension        宿主 app（状态窗口：数值 + Refresh 按钮�
 - 全部处理在本机完成：本地 CLI 产出 JSON → 脚本落盘 → WidgetKit 只读。无网络服务、无凭证存储
 - 刷新日志：`~/Library/Logs/ccusage-widget-refresh.{log,err.log}`
 
+## 成本统计口径
+
+卡片上的金额是 **参考成本**，与以下两个概念相互独立，不要混读：
+
+- **≠ 订阅账单实付**：订阅（如 Claude Pro / Max）按月固定扣费，不按 token 计价；这里显示的不是账单金额。
+- **≠ 订阅额度余额**：订阅套餐的用量额度（如时间窗口限额）是另一套计量，本组件不读取它。
+- **= API 等价成本**：由 [ccusage](https://github.com/ryoppippi/ccusage) 按各模型的 API 定价把 token 用量折算成美元——即"如果按 API 单价付费大约值多少"。
+
+其他口径要点：
+
+- 统计周期以本机时区为准（"今日"按本地日历日校验；周 / 月周期由 ccusage 按本地日历切分）。
+- 未定价（unpriced）的模型 token 计入数量，但成本按 0 计。
+- 数据完全在本机产生与存储，无上传。
+
+字段级定义（`usage.json` / `refresh-state.json`）见 [docs/data-contract.md](docs/data-contract.md)。
+
+## 致谢 / Acknowledgements
+
+- 数据来源与统计口径来自上游项目 [ccusage](https://github.com/ryoppippi/ccusage)（MIT），本组件不重新实现计价逻辑。
+- 本项目在其之上附加的价值：launchd 定时缓存（免每次渲染跑 CLI）、真实目录 + 沙箱容器双写、WidgetKit 桌面卡片渲染、中 / 英双语本地化。
+
 ## 贡献
 
-见 [CONTRIBUTING.md](CONTRIBUTING.md)。流程：fork → 分支 → `./scripts/package.sh` 构建 + 单元测试 → PR。
+见 [CONTRIBUTING.md](CONTRIBUTING.md)。流程：fork → 分支 → `./scripts/doctor.sh` → `./scripts/build.sh` → `./scripts/test.sh` 验证 → PR。
 
 ## 开源
 
@@ -72,6 +120,7 @@ WidgetKit extension        宿主 app（状态窗口：数值 + Refresh 按钮�
 
 - [贡献指南](CONTRIBUTING.md) · [安全政策](SECURITY.md) · [AI 协作政策](AI_POLICY.md)
 - [变更日志](CHANGELOG.md) · [Agent 工程指令](AGENTS.md)
+- [数据契约](docs/data-contract.md) · [排障指南](docs/troubleshooting.md)
 
 ## Star History
 

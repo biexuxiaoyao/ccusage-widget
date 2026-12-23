@@ -31,6 +31,13 @@
 - CI 门禁补强（.github/workflows/ci.yml）：原「node 契约测试 + xcodebuild test」两步合并为单一 `./scripts/test.sh` 步骤（内容等价且已本地验证）；新增 shellcheck 步骤（bash dialect，`-S warning`，目标零 error；zsh-only 的 `env.sh` 排除）；新增打包结构校验步骤（build.sh 产物中 app/appex 存在、对 install.sh 的 NSExtension plist 修补逻辑做 dry 验证、widget extension entitlements 含 `com.apple.security.app-sandbox`）；新增 doctor 只读诊断步骤（informational，不 gate 构建）；workflow 顶层收紧 `permissions: contents: read`
 
 ### 📝 文档
+- README「构建与安装」重写为分场景流程：贡献者验证三件套（`doctor.sh` → `build.sh` → `test.sh`，不改系统）与安装（`build.sh` + `install.sh`）分离，`package.sh` 标注为组合入口，补 `uninstall.sh` 说明
+- README 新增「成本统计口径」节：金额 = ccusage 按 API 等价价估算的参考成本，≠ 订阅账单实付、≠ 订阅额度余额；周期按本机时区；unpriced 模型成本按 0；数据全本地
+- README 新增「致谢 / Acknowledgements」节（上游 ccusage + 本项目附加价值）；README 头部与 README.en.md 互加中英切换链接
+- 新增 README.en.md（英文 README，与中文版逐节对齐）
+- 新增 docs/data-contract.md：usage.json / refresh-state.json 逐字段契约（类型/可空性/生成方/消费方、degraded 语义、新鲜度阈值 900s/3600s、边界场景行为表），全部与 Usage.swift / merge-usage.js / refresh-usage.sh 实际代码核对
+- 新增 docs/troubleshooting.md：可公开排障（gallery 不显示三层排查链、数据不更新、语言切换需 timeline 重建、Material 覆盖、构建测试失败）
+- AGENTS.md 目录导航补 `docs/` 两条目（治理文件变更原因：新文档需登记才可被 Agent 发现）
 - README 重排为开源标准结构：简介 / 特性 / 要求 / 构建与安装 / 架构 / 数据与隐私 / 已知坑（17 条压缩为 8 条高价值项）/ 通用清单 / 贡献 / 开源；移除私人环境内容（Raycast 关联段落、npm 全局路径、逐日开发记录、agent 调试笔记）；开发记录类内容已在此前 1.0.0 条目中归档
 - README 头图（assets/readme-card.png）替换为 mock 数据版中文卡片（月 $1,400.50 / 周 $312.50 / 今日 $42.18，工具 Claude / Cursor / Codex），不再含真实用量；token 单位显示为完整词 "tokens"
 - `unit.tok` 文案 "tok" → "tokens"：缩写易被误读为渲染截断，中英统一为完整词
