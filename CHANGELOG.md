@@ -19,6 +19,9 @@
 - 新增单元测试 target `Tests/CCUsageCoreTests`（格式化阈值、share 钳制、JSON 解码 daily30 回退、zh/en 文案键对齐）
 - 新增 GitHub Actions CI（.github/workflows/ci.yml）：push/PR 在 macos-15 上 xcodegen + xcodebuild test
 
+### 📝 文档
+- README 重排为开源标准结构：简介 / 特性 / 要求 / 构建与安装 / 架构 / 数据与隐私 / 已知坑（17 条压缩为 8 条高价值项）/ 通用清单 / 贡献 / 开源；移除私人环境内容（Raycast 关联段落、npm 全局路径、逐日开发记录、agent 调试笔记）；开发记录类内容已在此前 1.0.0 条目中归档
+
 ## [1.0.0] - 2026-12-24
 
 > 首个开源版本。
