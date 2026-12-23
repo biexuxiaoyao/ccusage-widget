@@ -17,6 +17,9 @@ struct DetailView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
                 header
+                if let summary = session.summary {
+                    FreshnessNotice(summary: summary, refreshState: session.refreshState)
+                }
                 if let failure = session.failure {
                     Text(failure)
                         .font(.callout)

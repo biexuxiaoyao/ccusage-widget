@@ -16,6 +16,11 @@
 "unit.tok" = "tokens";
 "no.data" = "No data yet";
 
+/* Data freshness notices */
+"freshness.stale" = "data from %@";
+"freshness.expired" = "data may be outdated";
+"freshness.expired.error" = "last refresh failed";
+
 /* In-widget refresh button / App Intent */
 "intent.refresh.title" = "Refresh ccusage usage";
 "intent.refresh.subtitle" = "Re-run ccusage and refresh the widget";

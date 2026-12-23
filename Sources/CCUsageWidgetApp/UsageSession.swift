@@ -12,11 +12,23 @@ final class UsageSession: ObservableObject {
     @Published var failure: String?
     @Published var refreshing = false
     @Published var refreshLog = ""
+    /// refresh-state.json sidecar (nil when missing/undecodable); drives the
+    /// freshness notice. Loaded together with the snapshot in reload().
+    @Published var refreshState: RefreshState?
 
     func reload() {
         let (loaded, reason) = UsageStore.loadWithReason()
         summary = loaded
         failure = reason
+        refreshState = UsageStore.loadRefreshState()
+    }
+
+    /// Freshness grade of the current snapshot (shared by the status and
+    /// detail windows). `now` is injectable for tests/previews.
+    func freshness(now: Date = Date()) -> UsageFormat.Freshness {
+        UsageFormat.freshness(generatedAt: summary?.generatedAt,
+                              lastError: refreshState?.lastError,
+                              now: now)
     }
 
     /// Run the refresh script, report its combined output, then ask WidgetKit

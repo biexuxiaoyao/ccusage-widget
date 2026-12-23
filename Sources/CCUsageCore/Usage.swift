@@ -36,6 +36,16 @@ public struct UsageSummary: Codable, Sendable {
     public let daily30: [DailyUsage]?
 }
 
+/// The `refresh-state.json` sidecar written by `scripts/refresh-usage.sh`:
+/// when a refresh was attempted, when it last succeeded, and why the last
+/// attempt failed. All fields optional — a partial/corrupt file decodes with
+/// whatever it has (missing/undecodable file yields nil, not an error).
+public struct RefreshState: Codable, Sendable {
+    public let lastAttemptAt: String?
+    public let lastSuccessAt: String?
+    public let lastError: String?
+}
+
 /// Localized string lookup against Bundle.main — whichever bundle (the app
 /// or the widget extension) is rendering. Keys live in
 /// Localization/<lang>.lproj/Localizable.strings.
@@ -51,6 +61,17 @@ public enum UsageStore {
 
     public static var fileURL: URL {
         directory.appendingPathComponent("usage.json", isDirectory: false)
+    }
+
+    public static var refreshStateURL: URL {
+        directory.appendingPathComponent("refresh-state.json", isDirectory: false)
+    }
+
+    /// Refresh sidecar; missing file, unreadable file or bad JSON → nil
+    /// (never throws — freshness display simply falls back to generatedAt).
+    public static func loadRefreshState() -> RefreshState? {
+        guard let data = try? Data(contentsOf: refreshStateURL) else { return nil }
+        return try? JSONDecoder().decode(RefreshState.self, from: data)
     }
 
     /// Single read/decode pass returning both the snapshot and, when it is
@@ -137,5 +158,64 @@ public enum UsageFormat {
     /// "2026-12-23" -> Date (UTC midnight), for Charts axes and sorting.
     public static func date(_ iso: String) -> Date? {
         isoDateFormatter.date(from: iso)
+    }
+
+    // MARK: - Data freshness grading
+
+    /// Freshness bands derived from usage.json's `generatedAt` plus the
+    /// refresh sidecar's last error. Thresholds are constants so tests (and
+    /// every UI surface) share one definition; all functions take an
+    /// injected `now` so callers and tests never depend on the clock.
+    public enum Freshness: Equatable, Sendable {
+        /// Snapshot young enough that no notice is shown.
+        case fresh
+        /// Aged past `staleAfter`: show "data from N ago".
+        case stale
+        /// Older than `expiredAfter`, or the last refresh reported an error.
+        case expired
+    }
+
+    /// Age (seconds) up to which a snapshot is still "fresh".
+    public static let freshnessStaleAfter: TimeInterval = 15 * 60
+    /// Age (seconds) beyond which a snapshot is "expired" (or the last
+    /// refresh recorded an error).
+    public static let freshnessExpiredAfter: TimeInterval = 60 * 60
+
+    /// Grade a snapshot's freshness. A non-empty `lastError` from the
+    /// refresh sidecar forces `.expired` regardless of age; an unparseable
+    /// or missing `generatedAt` also yields `.expired` (freshness unknown).
+    public static func freshness(generatedAt: String?,
+                                 lastError: String?,
+                                 now: Date) -> Freshness {
+        if let err = lastError, !err.isEmpty { return .expired }
+        guard let iso = generatedAt, let generated = parseISO8601(iso) else { return .expired }
+        let age = now.timeIntervalSince(generated)
+        if age <= freshnessStaleAfter { return .fresh }
+        if age <= freshnessExpiredAfter { return .stale }
+        return .expired
+    }
+
+    /// Localized relative age of `generatedAt` (e.g. "37 minutes ago" /
+    /// "37 分钟前"), for the stale/expired notices. Empty string when the
+    /// timestamp is missing or unparseable.
+    public static func relativeAge(of generatedAt: String?, now: Date) -> String {
+        guard let iso = generatedAt, let generated = parseISO8601(iso) else { return "" }
+        let formatter = RelativeDateTimeFormatter()
+        formatter.unitsStyle = .short
+        return formatter.localizedString(for: generated, relativeTo: now)
+    }
+
+    /// Parse the ISO-8601 timestamps written by the scripts
+    /// (`new Date().toISOString()` → "…Z" with optional milliseconds;
+    /// `date -u +%FT%TZ` → no fractional part). Returns nil on garbage.
+    static func parseISO8601(_ value: String) -> Date? {
+        for withFractional in [true, false] {
+            let formatter = ISO8601DateFormatter()
+            formatter.formatOptions = withFractional
+                ? [.withInternetDateTime, .withFractionalSeconds]
+                : [.withInternetDateTime]
+            if let date = formatter.date(from: value) { return date }
+        }
+        return nil
     }
 }

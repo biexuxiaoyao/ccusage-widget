@@ -16,6 +16,11 @@
 "unit.tok" = "tokens";
 "no.data" = "暂无数据";
 
+/* 数据新鲜度提示 */
+"freshness.stale" = "数据来自 %@";
+"freshness.expired" = "数据可能已过期";
+"freshness.expired.error" = "上次刷新失败";
+
 /* In-widget refresh button / App Intent */
 "intent.refresh.title" = "刷新 ccusage 用量";
 "intent.refresh.subtitle" = "重跑 ccusage 并刷新小组件数据";

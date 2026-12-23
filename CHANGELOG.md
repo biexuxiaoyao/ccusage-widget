@@ -7,12 +7,18 @@
 
 ## [未发布]
 
+### ✨ 新功能
+- 数据新鲜度分级显示（fresh / stale / expired）：以 usage.json 的 `generatedAt` 计算年龄（≤15min 无提示；15–60min 显示"数据来自 N 前"；>60min 或上次刷新报错显示过期警告），阈值常量收敛在 `UsageFormat.freshnessStaleAfter/freshnessExpiredAfter`；卡片（small/medium）与状态窗、明细窗均显示，中英双语 keys（`freshness.stale` / `freshness.expired` / `freshness.expired.error`）
+- `refresh-usage.sh` 新增 `refresh-state.json` 旁车（原子写 + 镜像双写）：`lastAttemptAt` / `lastSuccessAt` / `lastError`；Swift 侧 `UsageStore.loadRefreshState()` 容错读取（缺失/坏 JSON → nil）
+- 新鲜度单测 `UsageFreshnessTests`（注入 Date，覆盖阈值边界、lastError 覆盖、双 ISO 格式解析、部分字段解码）
+
 ### ♻️ 重构
 - 刷新脚本执行与 timeline 重载收敛进 CCUsageCore：新增 `UsageRefreshRunner`（单一 spawn + 看门狗实现）、`WidgetReloader.reloadAll()`、`WidgetKind` 常量；Intent 与状态窗不再各写一份 Process/Pipe 代码
 - `UsageStore.loadWithReason()` 单次读解码同时返回快照与失败原因；`UsageFormat.tokensWithUnit()` / `share()` 消除 7 处拼接与 2 份重复实现；`shortDate` 的 DateFormatter/Calendar 改为静态缓存
 - 状态窗三行 Grid 与 medium 卡三行 metric 改为数据驱动循环；卡片头部行（品牌+刷新钮）抽为共享 `headerRow`
 
 ### 🐛 Bug 修复
+- `UsageRefreshRunner.run` 看门狗默认 120s → 300s：refresh-usage.sh 等互斥锁最长 240s，旧看门狗会在脚本合法等锁时提前杀掉它（300s > 240s 锁超时 + 正常运行余量）
 - `refresh-usage.sh` 并发与写入安全：新增 `mkdir` 非阻塞互斥锁（`.refresh.lock`，sleep 1 重试至多约 240s，超时 exit 1 并提示持有者 pid；锁内写持有者 pid，EXIT trap 清锁与残留临时文件）——修复 launchd / 状态窗刷新钮 / 卡内 intent 三路并发共用固定 `usage.json.tmp` 互相踩踏的问题；主写与镜像改用 `mktemp` 唯一临时名并在发布前校验非空；主 `mv` 失败显式报错非零退出，镜像失败降级为 ok 行附 `mirror=degraded`；ok 行只在主写入成功后打印，month 读取失败打 `month=?`
 - 状态窗 agent 行单位文案改用本地化键 `unit.tok`（原硬编码 `" tok"`，违反全文案走 localized() 的约定）
 - `merge-usage.js` 数据契约硬化：周期行不再盲取 `rows[0]`——today 校验本地日期、week/month 校验周期格式，不符或空输入降级为零值快照并标记 `degraded: true`（不再整体抛错让卡片停留在旧数据）；新增 `scripts/merge-usage.test.js` 契约测试（8 例，`node --test`）

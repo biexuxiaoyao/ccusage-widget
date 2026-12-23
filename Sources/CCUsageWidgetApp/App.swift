@@ -85,6 +85,7 @@ struct StatusView: View {
                 Text(String(format: localized("app.generated"), summary.generatedAt))
                     .font(.caption)
                     .foregroundStyle(.secondary)
+                FreshnessNotice(summary: summary, refreshState: session.refreshState)
                 let rows: [(String, UsagePeriod)] = [
                     (localized("period.month"), summary.month),
                     (localized("period.week"), summary.week),
@@ -140,5 +141,35 @@ struct StatusView: View {
         .padding(20)
         .onAppear { session.reload() }
         .onOpenURL { _ in session.reload() }
+    }
+}
+
+/// Freshness banner shared by the status and detail windows: fresh →
+/// nothing, stale → "data from N ago", expired (age or last refresh error)
+/// → orange warning. `now` is injectable for tests/previews.
+struct FreshnessNotice: View {
+    let summary: UsageSummary
+    let refreshState: RefreshState?
+    var now: Date = Date()
+
+    var body: some View {
+        let grade = UsageFormat.freshness(generatedAt: summary.generatedAt,
+                                          lastError: refreshState?.lastError,
+                                          now: now)
+        switch grade {
+        case .fresh:
+            EmptyView()
+        case .stale:
+            Text(String(format: localized("freshness.stale"),
+                        UsageFormat.relativeAge(of: summary.generatedAt, now: now)))
+                .font(.caption)
+                .foregroundStyle(.secondary)
+        case .expired:
+            let hasError = !(refreshState?.lastError ?? "").isEmpty
+            Label(localized(hasError ? "freshness.expired.error" : "freshness.expired"),
+                  systemImage: "exclamationmark.triangle.fill")
+                .font(.caption)
+                .foregroundStyle(.orange)
+        }
     }
 }

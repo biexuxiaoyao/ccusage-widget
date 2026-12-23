@@ -42,9 +42,14 @@ public enum UsageRefreshRunner {
         return nil
     }
 
-    /// Run the script synchronously on a background queue with a watchdog
-    /// (default 120 s) and return its combined output plus exit status.
-    public static func run(script: URL, watchdog: TimeInterval = 120) async throws -> Output {
+    /// Run the script synchronously on a background queue with a watchdog and
+    /// return its combined output plus exit status.
+    ///
+    /// Default 300 s: refresh-usage.sh waits up to 240 s for its `mkdir`
+    /// mutual-exclusion lock before failing, so the watchdog MUST exceed that
+    /// lock timeout (240 s) or a legitimate in-lock wait gets killed early.
+    /// 300 s leaves headroom for the lock wait plus a normal ccusage/merge run.
+    public static func run(script: URL, watchdog: TimeInterval = 300) async throws -> Output {
         try await withCheckedThrowingContinuation { continuation in
             DispatchQueue.global(qos: .userInitiated).async {
                 let process = Process()

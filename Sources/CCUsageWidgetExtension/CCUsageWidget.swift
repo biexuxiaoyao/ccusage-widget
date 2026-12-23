@@ -9,11 +9,15 @@ struct UsageEntry: TimelineEntry {
     let date: Date
     let summary: UsageSummary?
     let failure: String?
+    /// refresh-state.json sidecar (attempt/success/error timestamps); nil
+    /// when the file is missing or undecodable — freshness then grades on
+    /// generatedAt alone.
+    let refreshState: RefreshState?
 }
 
 struct UsageTimelineProvider: TimelineProvider {
     func placeholder(in context: Context) -> UsageEntry {
-        UsageEntry(date: Date(), summary: nil, failure: nil)
+        UsageEntry(date: Date(), summary: nil, failure: nil, refreshState: nil)
     }
 
     func getSnapshot(in context: Context, completion: @escaping (UsageEntry) -> Void) {
@@ -35,11 +39,13 @@ struct UsageTimelineProvider: TimelineProvider {
 
     private func entry() -> UsageEntry {
         let (summary, reason) = UsageStore.loadWithReason()
+        let refreshState = UsageStore.loadRefreshState()
         os_log("entry() load=%{public}@ failure=%{public}@",
                log: wlog, type: .default,
                summary != nil ? "ok" : "nil",
                reason ?? "-")
-        return UsageEntry(date: Date(), summary: summary, failure: reason)
+        return UsageEntry(date: Date(), summary: summary, failure: reason,
+                          refreshState: refreshState)
     }
 }
 
@@ -156,34 +162,67 @@ struct UsageWidgetView: View {
                     .foregroundStyle(.tertiary)
                     .monospacedDigit()
             }
+            freshnessNotice(s)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
     }
 
     @ViewBuilder
     private func mediumBody(_ s: UsageSummary) -> some View {
-        HStack(alignment: .top, spacing: 14) {
-            VStack(alignment: .leading, spacing: 0) {
-                headerRow
+        VStack(alignment: .leading, spacing: 6) {
+            HStack(alignment: .top, spacing: 14) {
                 VStack(alignment: .leading, spacing: 0) {
-                    ForEach(Array(periodRows(s).enumerated()), id: \.offset) { index, row in
-                        if index > 0 { WidgetHairline().padding(.vertical, 6) }
-                        metricRow(label: row.0, cost: row.1.cost, tokens: row.1.tokens, hero: row.2)
+                    headerRow
+                    VStack(alignment: .leading, spacing: 0) {
+                        ForEach(Array(periodRows(s).enumerated()), id: \.offset) { index, row in
+                            if index > 0 { WidgetHairline().padding(.vertical, 6) }
+                            metricRow(label: row.0, cost: row.1.cost, tokens: row.1.tokens, hero: row.2)
+                        }
                     }
+                    .padding(.top, 8)
                 }
-                .padding(.top, 8)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                VStack(alignment: .leading, spacing: 6) {
+                    Text(localized("by.agent.month"))
+                        .font(.caption2)
+                        .foregroundStyle(.secondary)
+                        .fixedSize()
+                    agentPanel(s)
+                        .frame(width: 132)
+                }
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            VStack(alignment: .leading, spacing: 6) {
-                Text(localized("by.agent.month"))
-                    .font(.caption2)
-                    .foregroundStyle(.secondary)
-                    .fixedSize()
-                agentPanel(s)
-                    .frame(width: 132)
-            }
+            freshnessNotice(s)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+    }
+
+    /// Freshness banner: fresh → nothing; stale → "data from N ago";
+    /// expired (age or lastError) → warning line. Semantic styles only —
+    /// no Material on widget surfaces (AGENTS.md convention).
+    @ViewBuilder
+    private func freshnessNotice(_ s: UsageSummary) -> some View {
+        let grade = UsageFormat.freshness(generatedAt: s.generatedAt,
+                                          lastError: entry.refreshState?.lastError,
+                                          now: entry.date)
+        switch grade {
+        case .fresh:
+            EmptyView()
+        case .stale:
+            Text(String(format: localized("freshness.stale"),
+                        UsageFormat.relativeAge(of: s.generatedAt, now: entry.date)))
+                .font(.caption2)
+                .foregroundStyle(.secondary)
+        case .expired:
+            let hasError = !(entry.refreshState?.lastError ?? "").isEmpty
+            HStack(spacing: 3) {
+                Image(systemName: "exclamationmark.triangle.fill")
+                    .font(.system(size: 9, weight: .semibold))
+                Text(localized(hasError ? "freshness.expired.error" : "freshness.expired"))
+                    .lineLimit(1)
+            }
+            .font(.caption2)
+            .foregroundStyle(.orange)
+        }
     }
 
     /// "ccusage · 2026-12" label plus the refresh action, shared by both sizes.

@@ -69,6 +69,65 @@ cleanup() {
 }
 trap cleanup EXIT
 
+# --- refresh state sidecar ------------------------------------------------
+# refresh-state.json records freshness for the widget/app UI: when a refresh
+# was attempted, when it last succeeded, and why the last attempt failed.
+# Atomic write (mktemp + mv), same pattern as usage.json; every publish also
+# mirrors to the other directory whenever it is writable. attempt=now is
+# written right after the lock is taken (preserving the previous
+# success/error); on success success=now and error=null; every in-lock fail
+# path records the failure reason (fail() is redefined below once
+# publish_state exists).
+STATE_NAME="refresh-state.json"
+STATE_FILE="$OUT_DIR/$STATE_NAME"
+ATTEMPT_AT="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+OLD_SUCCESS=""
+OLD_ERROR=""
+if [[ -f "$STATE_FILE" ]]; then
+  OLD_SUCCESS="$(sed -n 's/.*"lastSuccessAt": *"\([^"]*\)".*/\1/p' "$STATE_FILE" | head -1)"
+  OLD_ERROR="$(sed -n 's/.*"lastError": *"\([^"]*\)".*/\1/p' "$STATE_FILE" | head -1)"
+fi
+
+json_str() {
+  local s="$1"
+  s="${s//\\/\\\\}"
+  s="${s//\"/\\\"}"
+  print -r -- "\"$s\""
+}
+
+publish_state() {
+  # $1: lastSuccessAt ("" => null), $2: lastError ("" => null)
+  local s e stmp m mtmp
+  s="null"; [[ -n "$1" ]] && s="$(json_str "$1")"
+  e="null"; [[ -n "$2" ]] && e="$(json_str "$2")"
+  stmp="$(mktemp "$OUT_DIR/refresh-state.json.XXXXXX")" || return 1
+  print -r -- "{\"lastAttemptAt\": \"$ATTEMPT_AT\", \"lastSuccessAt\": $s, \"lastError\": $e}" > "$stmp" \
+    || { rm -f "$stmp"; return 1; }
+  mv "$stmp" "$STATE_FILE" || { rm -f "$stmp"; return 1; }
+  for m in "$REAL_DIR" "$CONT_DIR"; do
+    [[ "$m" == "$OUT_DIR" ]] && continue
+    writable_dir "$m" || continue
+    mtmp="$(mktemp "$m/refresh-state.json.XXXXXX")"
+    if [[ -n "$mtmp" ]] && cp "$STATE_FILE" "$mtmp" 2>/dev/null && mv "$mtmp" "$m/$STATE_NAME" 2>/dev/null; then
+      :
+    else
+      [[ -n "$mtmp" && -e "$mtmp" ]] && rm -f "$mtmp"
+      echo "warning: mirror $STATE_NAME write to $m failed (degraded)" >&2
+    fi
+  done
+  return 0
+}
+
+# In-lock failures record the reason in the sidecar before exiting.
+fail() {
+  echo "error: ${1:0:200}" >&2
+  publish_state "$OLD_SUCCESS" "${1:0:200}" || true
+  exit 1
+}
+
+# attempt=now, previous success/error preserved.
+publish_state "$OLD_SUCCESS" "$OLD_ERROR" || true
+
 "$CC" daily --json --last 1                  > "$WORK/daily-last1.json" 2>"$WORK/e1" || fail "ccusage daily --last 1: $(tail -1 "$WORK/e1")"
 "$CC" weekly --json --last 1                 > "$WORK/weekly.json"      2>"$WORK/e2" || fail "ccusage weekly --last 1: $(tail -1 "$WORK/e2")"
 "$CC" monthly --json --last 1                > "$WORK/monthly.json"     2>"$WORK/e3" || fail "ccusage monthly --last 1: $(tail -1 "$WORK/e3")"
@@ -97,6 +156,9 @@ cp "$WORK/usage.json" "$TMP" || fail "copy merged snapshot to $TMP failed"
 [[ -s "$TMP" ]] || fail "merged snapshot is empty, refusing to publish"
 mv "$TMP" "$OUT_DIR/usage.json" || fail "publishing $TMP -> $OUT_DIR/usage.json failed"
 TMP=""
+
+# Success: record success=now and clear the recorded error.
+publish_state "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "" || true
 
 # Mirror the snapshot to the other directory when writable, so the sandboxed
 # widget extension (reads its container mirror) and the non-sandboxed status
