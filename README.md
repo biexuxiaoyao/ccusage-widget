@@ -2,6 +2,10 @@
 
 macOS 原生 WidgetKit 小组件：把 `ccusage` 的本地 agent 用量（today / week / month 成本与 tokens、分 agent 占比）渲染成桌面 / 通知中心卡片。**0 常驻进程**（WidgetKit 由系统渲染），与 Raycast、basalt-raycast 扩展完全解耦。
 
+![ccusage 桌面小组件（medium 卡片）](assets/readme-card.png)
+
+*medium 卡片：月/周/日三档汇总 + 按工具份额条，点卡片打开明细窗口（30 天趋势 / 逐日明细）。*
+
 ## 架构
 
 ```
