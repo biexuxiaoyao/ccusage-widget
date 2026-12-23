@@ -13,7 +13,7 @@
 "by.agent.month" = "按工具（本月）";
 "today.cost" = "今日 %@";
 "today.tokens" = "今日 %@ tok";
-"unit.tok" = "tok";
+"unit.tok" = "tokens";
 "no.data" = "暂无数据";
 
 /* In-widget refresh button / App Intent */

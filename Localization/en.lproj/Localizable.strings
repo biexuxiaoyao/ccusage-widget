@@ -13,7 +13,7 @@
 "by.agent.month" = "by agent (month)";
 "today.cost" = "today %@";
 "today.tokens" = "%@ tok today";
-"unit.tok" = "tok";
+"unit.tok" = "tokens";
 "no.data" = "No data yet";
 
 /* In-widget refresh button / App Intent */
