@@ -18,7 +18,13 @@ macOS 原生 WidgetKit 桌面小组件：把 [ccusage](https://github.com/ryoppi
 
 - macOS 14+（卡内交互按钮需要；开发环境 Xcode 16+）
 - [xcodegen](https://github.com/yonaskolb/XcodeGen)（`brew install xcodegen`）
-- node 与 `ccusage` 在 PATH（数据刷新脚本用）
+- node（数据刷新脚本用）
+- [ccusage](https://github.com/ryoppippi/ccusage) —— **前置数据引擎**，本小组件的全部用量数据由它产出：
+
+  ```sh
+  npm install -g ccusage   # 或 pnpm / bun / brew，确保 ccusage 在 PATH
+  ccusage daily --json     # 验证：能输出 JSON 即可
+  ```
 
 ## 构建与安装
 
@@ -54,28 +60,6 @@ WidgetKit extension        宿主 app（状态窗口：数值 + Refresh 按钮�
 - 全部处理在本机完成：本地 CLI 产出 JSON → 脚本落盘 → WidgetKit 只读。无网络服务、无凭证存储
 - 刷新日志：`~/Library/Logs/ccusage-widget-refresh.{log,err.log}`
 
-## 已知坑
-
-改动相关模块前必读；每条都是实际踩过的：
-
-- **widget extension 必须带 sandbox entitlement**：pkd 硬性要求，缺 `com.apple.security.app-sandbox` 时 pluginkit 静默跳过、gallery 不枚举（排查：`log show --last 5m | grep pkd`）。ad-hoc 签名即可过枚举。
-- **沙箱内 `applicationSupportDirectory` 指向 extension 自己的容器**，与 launchd job 写的真实路径不同：数据文件必须双写（真实目录 + `~/Library/Containers/<ext-id>/...` 镜像），widget 读容器副本。
-- **xcodegen 2.49 会吞掉自定义 info plist 里的 `NSExtension` dict**：`package.sh` 构建后用 `plutil -insert` 补回 `NSExtensionPointIdentifier = com.apple.widgetkit-extension`，否则 gallery 不认 extension。
-- **宿主 app bundle id 必须是 extension bundle id 的前缀**（xcodebuild `ValidateEmbeddedBinary` 强制）。已放置的桌面卡片跟 extension id 走，改 host id 比改 extension id 安全。
-- **widget 表面里 Material 会盖在内容上面**：内嵌面板 / 圆钮用 `Color.primary.opacity(...)` + 0.5pt hairline 描边，明暗自适应且保证对比。
-- **全部 UI 文案走 Core 里的 `localized(_:)`**：`String(localized:)` 跨 SDK 可用性不稳；`.strings` 在 `Localization/<lang>.lproj/`，`package.sh` 构建后拷入两个 bundle。
-- **强制重载 timeline 前先 `pkill -f CCUsageWidgetExtension`**：暖进程会持有旧二进制镜像，timeline 重载复用暖进程时归档旧视图。
-- **宿主 app 需装在 `/Applications`**：WidgetKit gallery 会跳过其他目录下宿主 app 的 widget extension（实测于 macOS 26）。
-
-## 从零添加一个 macOS 桌面小组件（通用清单）
-
-1. **数据层先行**：launchd job + CLI 产出 JSON（原子写）；沙箱 extension 需要双写真实目录与容器镜像。
-2. **工程**：xcodegen 三 target（共享库 + app + app extension）；app target 要 `GENERATE_INFOPLIST_FILE: YES`；extension info plist 必须含 `NSExtension.NSExtensionPointIdentifier`（xcodegen 会吞，构建后补回）。
-3. **签名**：extension 必须带 `com.apple.security.app-sandbox` entitlement，否则 gallery 静默跳过；ad-hoc 签名即可。
-4. **安装**：放 `/Applications` + `lsregister -f`。
-5. **验证三层**：pkd 日志（枚举是否被拒）→ `pluginkit -mAvvv`（是否进名单）→ Edit Widgets gallery（是否可添加）。
-6. **添加**：右键桌面 → Edit Widgets → 拖入。
-
 ## 贡献
 
 见 [CONTRIBUTING.md](CONTRIBUTING.md)。流程：fork → 分支 → `./scripts/package.sh` 构建 + 单元测试 → PR。
@@ -86,3 +70,15 @@ WidgetKit extension        宿主 app（状态窗口：数值 + Refresh 按钮�
 
 - [贡献指南](CONTRIBUTING.md) · [安全政策](SECURITY.md) · [AI 协作政策](AI_POLICY.md)
 - [变更日志](CHANGELOG.md) · [Agent 工程指令](AGENTS.md)
+
+## Star History
+
+如果这个项目帮到了你，欢迎点个 Star ⭐
+
+<a href="https://www.star-history.com/#biexuxiaoyao/ccusage-widget&Date">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/svg?repos=biexuxiaoyao/ccusage-widget&type=Date&theme=dark" />
+    <source media="(prefers-color-scheme: light)" srcset="https://api.star-history.com/svg?repos=biexuxiaoyao/ccusage-widget&type=Date" />
+    <img alt="Star History Chart" src="https://api.star-history.com/svg?repos=biexuxiaoyao/ccusage-widget&type=Date" />
+  </picture>
+</a>

@@ -28,7 +28,7 @@ xcodebuild test -project CCUsageWidget.xcodeproj -scheme CCUsageWidgetApp \
 - `scripts/` — `package.sh`（构建安装）、`refresh-usage.sh` + `merge-usage.js`（数据刷新）、`make-icon.swift`
 - `Localization/{zh-Hans,en}.lproj/` — 全部 UI 文案的唯一来源
 - `Config/` — extension entitlements 与 info plist
-- 深入文档：README「已知坑」「通用清单」两节收录了全部实测结论，改动前必读
+- 深入文档：已知坑与 widget 通用清单已移出仓库，存于维护者本地手记（仓库同级 `../macos-widget-dev-notes.md`，外部贡献者环境中可能不存在）；改动前必读，新坑追加到该手记
 
 ## 关键约定（违反会出错）
 
@@ -41,11 +41,11 @@ xcodebuild test -project CCUsageWidget.xcodeproj -scheme CCUsageWidgetApp \
 
 ## 修改与验证
 
-1. 改动前：读 README「已知坑」与目标模块源码。
+1. 改动前：读维护者手记（`../macos-widget-dev-notes.md`，若存在）与目标模块源码。
 2. 改动后：`./scripts/package.sh` 构建（`grep -c "error:" /tmp/ccusage-widget-build.log` 应为 0）+ 单测通过，再手动验证受影响 surface：桌面卡片渲染、明细窗口、（涉及数据层时）`log show --predicate 'subsystem == "com.xuyao.ccusage-widget.widget"'` 看 timeline 投递。
 3. 无法验证时：明确标注“未验证”及原因，不声称通过。
 4. 范围控制：任务授权之外的问题先报告，不顺手修改。
-5. 新踩的坑写入 README「已知坑」，行为变化同步 CHANGELOG。
+5. 新踩的坑写入维护者手记（`../macos-widget-dev-notes.md`），行为变化同步 CHANGELOG。
 
 ## 禁止事项
 
