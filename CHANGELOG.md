@@ -15,6 +15,10 @@
 ### 🐛 Bug 修复
 - 状态窗 agent 行单位文案改用本地化键 `unit.tok`（原硬编码 `" tok"`，违反全文案走 localized() 的约定）
 
+### 🔧 构建/工具
+- 新增单元测试 target `Tests/CCUsageCoreTests`（格式化阈值、share 钳制、JSON 解码 daily30 回退、zh/en 文案键对齐）
+- 新增 GitHub Actions CI（.github/workflows/ci.yml）：push/PR 在 macos-15 上 xcodegen + xcodebuild test
+
 ## [1.0.0] - 2026-12-24
 
 > 首个开源版本。

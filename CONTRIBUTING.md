@@ -25,7 +25,7 @@
    ```
 
    依赖：Xcode（支持 WidgetKit 的 SDK）、node（merge 脚本用）、`ccusage` 在 PATH。
-4. 验证：本仓库当前**没有单元测试 target**。门禁 = `./scripts/package.sh` 构建成功（0 error）+ 按 README「构建与安装」做手动验证（卡片渲染截图、明细窗口打开）。PR 中附验证记录。
+4. 验证：门禁三层 = ① `./scripts/package.sh` 构建成功（0 error）；② 单元测试 `xcodegen generate && xcodebuild test -project CCUsageWidget.xcodeproj -scheme CCUsageWidgetApp -destination 'platform=macOS,arch=arm64' CODE_SIGN_IDENTITY="-" DEVELOPMENT_TEAM=""`（Tests/CCUsageCoreTests，覆盖格式化、解码回退、双语文案键对齐）；③ 按 README「构建与安装」手动验证受影响 surface（卡片渲染截图、明细窗口）。PR 中附验证记录。GitHub Actions（macos-15）对 push/PR 自动跑 ② 的等价门禁。
 5. 提交信息：Conventional Commits（`feat:` / `fix:` / `docs:` 等）。
 6. 发起 PR，按模板填写：动机、变更内容、验证方式、关联 issue。
 

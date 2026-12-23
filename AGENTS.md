@@ -13,9 +13,11 @@
 ```bash
 xcodegen generate          # 由 project.yml 生成 CCUsageWidget.xcodeproj（生成物不入库）
 ./scripts/package.sh       # 完整构建+签名+安装（门禁命令；日志 /tmp/ccusage-widget-build.log）
+xcodebuild test -project CCUsageWidget.xcodeproj -scheme CCUsageWidgetApp \
+  -destination 'platform=macOS,arch=arm64' CODE_SIGN_IDENTITY="-" DEVELOPMENT_TEAM=""   # 单测（Tests/CCUsageCoreTests）
 ```
 
-无单元测试 target；无 lint/format CI。验证 = 构建 0 error + 手动验证（见下「修改与验证」）。
+单元测试 target = `Tests/CCUsageCoreTests`（格式化阈值、JSON 解码回退、双语 key 对齐）；无 lint CI。GitHub Actions 对 push/PR 跑构建+单测（.github/workflows/ci.yml）。验证 = 构建 0 error + 单测通过 + 手动验证（见下「修改与验证」）。
 
 ## 目录导航
 
@@ -40,7 +42,7 @@ xcodegen generate          # 由 project.yml 生成 CCUsageWidget.xcodeproj（�
 ## 修改与验证
 
 1. 改动前：读 README「已知坑」与目标模块源码。
-2. 改动后：`./scripts/package.sh` 构建（`grep -c "error:" /tmp/ccusage-widget-build.log` 应为 0），再手动验证受影响 surface：桌面卡片渲染、明细窗口、（涉及数据层时）`log show --predicate 'subsystem == "com.xuyao.ccusage-widget.widget"'` 看 timeline 投递。
+2. 改动后：`./scripts/package.sh` 构建（`grep -c "error:" /tmp/ccusage-widget-build.log` 应为 0）+ 单测通过，再手动验证受影响 surface：桌面卡片渲染、明细窗口、（涉及数据层时）`log show --predicate 'subsystem == "com.xuyao.ccusage-widget.widget"'` 看 timeline 投递。
 3. 无法验证时：明确标注“未验证”及原因，不声称通过。
 4. 范围控制：任务授权之外的问题先报告，不顺手修改。
 5. 新踩的坑写入 README「已知坑」，行为变化同步 CHANGELOG。
