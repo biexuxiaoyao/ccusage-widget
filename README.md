@@ -44,6 +44,16 @@ macOS 原生 WidgetKit 桌面小组件：把 [ccusage](https://github.com/ryoppi
 
 ### 安装到本机
 
+Homebrew（免构建，推荐普通用户）：
+
+```sh
+brew install --cask biexuxiaoyao/tap/ccusage-widget
+```
+
+需要 Node.js 与 ccusage（`npm install -g ccusage`）；cask 会自动注册 launchd 刷新任务（每 600s），卸载用 `brew uninstall --cask biexuxiaoyao/tap/ccusage-widget`（加 `--zap` 连刷新日志一并删除）。
+
+从源码安装（贡献者路径）：
+
 ```sh
 ./scripts/build.sh      # 先构建（install.sh 依赖其产物）
 ./scripts/install.sh    # 补 plist/资源 → ad-hoc 签名 → 装到 /Applications → 注册 launchd 刷新任务（每 600s）

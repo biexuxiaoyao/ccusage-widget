@@ -35,6 +35,7 @@
 - CI 门禁补强（.github/workflows/ci.yml）：原「node 契约测试 + xcodebuild test」两步合并为单一 `./scripts/test.sh` 步骤（内容等价且已本地验证）；新增 shellcheck 步骤（bash dialect，`-S warning`，目标零 error；zsh-only 的 `env.sh` 排除）；新增打包结构校验步骤（build.sh 产物中 app/appex 存在、对 install.sh 的 NSExtension plist 修补逻辑做 dry 验证、widget extension entitlements 含 `com.apple.security.app-sandbox`）；新增 doctor 只读诊断步骤（informational，不 gate 构建）；workflow 顶层收紧 `permissions: contents: read`
 
 ### 📝 文档
+- README / README.en.md「安装」节新增 Homebrew 安装方式（`brew install --cask biexuxiaoyao/tap/ccusage-widget`，Homebrew tap 分发通道），源码路径标注为贡献者路径
 - README「构建与安装」重写为分场景流程：贡献者验证三件套（`doctor.sh` → `build.sh` → `test.sh`，不改系统）与安装（`build.sh` + `install.sh`）分离，`package.sh` 标注为组合入口，补 `uninstall.sh` 说明
 - README 新增「成本统计口径」节：金额 = ccusage 按 API 等价价估算的参考成本，≠ 订阅账单实付、≠ 订阅额度余额；周期按本机时区；unpriced 模型成本按 0；数据全本地
 - README 新增「致谢 / Acknowledgements」节（上游 ccusage + 本项目附加价值）；README 头部与 README.en.md 互加中英切换链接

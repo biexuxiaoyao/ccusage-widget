@@ -44,6 +44,16 @@ To only verify that the code compiles and tests pass, use the three-step flow �
 
 ### Install on this machine
 
+Homebrew (no build required, recommended for end users):
+
+```sh
+brew install --cask biexuxiaoyao/tap/ccusage-widget
+```
+
+Requires Node.js and ccusage (`npm install -g ccusage`). The cask registers the launchd refresh job (every 600s) automatically; uninstall with `brew uninstall --cask biexuxiaoyao/tap/ccusage-widget` (add `--zap` to also remove the refresh logs).
+
+From source (contributor path):
+
 ```sh
 ./scripts/build.sh      # build first (install.sh consumes its output)
 ./scripts/install.sh    # patch plists/resources → ad-hoc sign → /Applications → register the launchd refresh job (every 600s)
