@@ -1,8 +1,11 @@
 import SwiftUI
 
 /// Screen-Time-style proportional share bar: hairline track with an accent
-/// fill whose width is proportional to `value / top`. Shared by the widget
-/// card and the detail window so both stay visually identical.
+/// fill whose width is proportional to `value / top`, clamped to 0..1
+/// (see `UsageFormat.share`, which returns 0 for non-positive denominators).
+/// 口径约定：`top` 必须是全体 agents 成本的**总和**（总量占比）——widget 卡片与
+/// 明细窗都传总和，条形长度统一读作"占总量份额"，与 README"份额条"语义一致。
+/// （历史坑：卡片曾传首名成本当分母，导致卡片与明细窗条形口径不一致。）
 public struct ShareBar: View {
     public let value: Double
     public let top: Double

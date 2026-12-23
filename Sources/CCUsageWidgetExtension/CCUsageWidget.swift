@@ -244,8 +244,14 @@ struct UsageWidgetView: View {
     @ViewBuilder
     private func agentPanel(_ s: UsageSummary) -> some View {
         VStack(alignment: .leading, spacing: 7) {
+            // 口径统一：条形宽度 = 该 agent 成本占全体 agents 成本总和的份额，
+            // 与明细窗（DetailView 的 `let total = s.agents.reduce(0.0) { $0 + $1.cost }`）
+            // 及 README"份额条"语义一致。旧实现分母用首名成本，卡片条形会被误读成
+            // "相对第一名的比例"；改用总量后条形变短是预期结果，不做视觉补偿。
+            // 分母为 0 或空列表时 UsageFormat.share 已钳制为 0，无需额外守卫。
+            let total = s.agents.reduce(0.0) { $0 + $1.cost }
             ForEach(Array(s.agents.prefix(4).enumerated()), id: \.offset) { _, agent in
-                agentRow(agent, top: s.agents.first?.cost ?? agent.cost)
+                agentRow(agent, total: total)
             }
             if s.agents.isEmpty {
                 Text("—")
@@ -290,9 +296,10 @@ struct UsageWidgetView: View {
     }
 
     /// Screen-Time-style proportional share bar: name + tabular cost over a
-    /// hairline track filled in the system accent, width ∝ share of the top agent.
+    /// hairline track filled in the system accent, width ∝ share of the TOTAL
+    /// cost across all agents (same denominator as the detail window).
     @ViewBuilder
-    private func agentRow(_ agent: AgentUsage, top: Double) -> some View {
+    private func agentRow(_ agent: AgentUsage, total: Double) -> some View {
         VStack(alignment: .leading, spacing: 3) {
             HStack(spacing: 8) {
                 Text(agent.name)
@@ -305,7 +312,7 @@ struct UsageWidgetView: View {
                     .monospacedDigit()
                     .foregroundStyle(.secondary)
             }
-            ShareBar(value: agent.cost, top: top,
+            ShareBar(value: agent.cost, top: total,
                      height: WidgetMetrics.barHeight, minWidth: WidgetMetrics.barHeight)
         }
     }
