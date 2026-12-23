@@ -1,0 +1,12 @@
+# xcodegen 生成物（project.yml 为唯一真源）
+/CCUsageWidget.xcodeproj
+
+# xcodebuild 派生数据
+/build/
+
+# 用户状态
+xcuserdata/
+*.xcuserstate
+
+# macOS
+.DS_Store

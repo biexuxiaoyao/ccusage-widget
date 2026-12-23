@@ -1,0 +1,46 @@
+name: CCUsageWidget
+options:
+  bundleIdPrefix: com.xuyao
+  deploymentTarget:
+    macOS: "14.0"
+  createIntermediateGroups: true
+settings:
+  base:
+    SWIFT_VERSION: "5.9"
+    MACOSX_DEPLOYMENT_TARGET: "14.0"
+targets:
+  CCUsageCore:
+    type: library.static
+    platform: macOS
+    sources: [Sources/CCUsageCore]
+  CCUsageWidgetApp:
+    type: application
+    platform: macOS
+    sources: [Sources/CCUsageWidgetApp]
+    dependencies:
+      - target: CCUsageCore
+      - target: CCUsageWidgetExtension
+        embed: true
+    settings:
+      base:
+        # Must be a prefix of the extension id (com.xuyao.ccusage-widget.widget):
+        # xcodebuild's ValidateEmbeddedBinary enforces the parent/child rule.
+        PRODUCT_BUNDLE_IDENTIFIER: com.xuyao.ccusage-widget
+        PRODUCT_NAME: CCUsageWidget
+        GENERATE_INFOPLIST_FILE: YES
+        CODE_SIGN_IDENTITY: "-"
+        DEVELOPMENT_TEAM: ""
+  CCUsageWidgetExtension:
+    type: app-extension
+    platform: macOS
+    sources: [Sources/CCUsageWidgetExtension]
+    dependencies:
+      - target: CCUsageCore
+    info:
+      path: Config/WidgetExtensionInfo.plist
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.xuyao.ccusage-widget.widget
+        CODE_SIGN_ENTITLEMENTS: Config/WidgetExtension.entitlements
+        CODE_SIGN_IDENTITY: "-"
+        DEVELOPMENT_TEAM: ""

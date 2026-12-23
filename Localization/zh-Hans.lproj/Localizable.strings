@@ -1,0 +1,39 @@
+/* CCUsageWidget — Simplified Chinese strings (system language zh-Hans). */
+
+/* Widget gallery / configuration */
+"widget.name" = "ccusage 用量";
+"widget.name.detail" = "ccusage 用量（明细）";
+"widget.description" = "今日 / 本周 / 本月费用与 token 用量，来自 ccusage。";
+"widget.description.detail" = "费用、token 与按工具明细，来自 ccusage。";
+
+/* Widget card labels */
+"period.month" = "本月";
+"period.week" = "本周";
+"period.today" = "今日";
+"by.agent.month" = "按工具（本月）";
+"today.cost" = "今日 %@";
+"today.tokens" = "今日 %@ tok";
+"unit.tok" = "tok";
+"no.data" = "暂无数据";
+
+/* In-widget refresh button / App Intent */
+"intent.refresh.title" = "刷新 ccusage 用量";
+"intent.refresh.subtitle" = "重跑 ccusage 并刷新小组件数据";
+"intent.refresh.running" = "刷新中…";
+
+/* Status app */
+"app.title" = "ccusage 小组件";
+"app.generated" = "生成于 %@";
+"app.refresh.now" = "立即刷新";
+"app.refreshing" = "刷新中…";
+"app.add.hint" = "添加小组件：右键桌面 → 编辑小组件 → “ccusage 用量”";
+"app.no.script" = "未找到内置 refresh-usage.sh";
+
+/* Detail window (widget tap deep link) */
+"detail.title" = "ccusage 用量明细";
+"detail.avg.day" = "本月日均 %@";
+"detail.trend" = "近 30 天费用";
+"detail.agent" = "按工具占比（本月）";
+"detail.daily" = "逐日明细";
+"detail.no.daily" = "暂无数据";
+"app.open.detail" = "查看详情";

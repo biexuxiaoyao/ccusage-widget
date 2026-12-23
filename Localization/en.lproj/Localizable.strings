@@ -1,0 +1,39 @@
+/* CCUsageWidget — English strings (fallback / en system language). */
+
+/* Widget gallery / configuration */
+"widget.name" = "ccusage usage";
+"widget.name.detail" = "ccusage usage (detail)";
+"widget.description" = "Today / week / month cost and tokens from ccusage.";
+"widget.description.detail" = "Cost, tokens and per-agent breakdown from ccusage.";
+
+/* Widget card labels */
+"period.month" = "month";
+"period.week" = "week";
+"period.today" = "today";
+"by.agent.month" = "by agent (month)";
+"today.cost" = "today %@";
+"today.tokens" = "%@ tok today";
+"unit.tok" = "tok";
+"no.data" = "No data yet";
+
+/* In-widget refresh button / App Intent */
+"intent.refresh.title" = "Refresh ccusage usage";
+"intent.refresh.subtitle" = "Re-run ccusage and refresh the widget";
+"intent.refresh.running" = "Refreshing…";
+
+/* Status app */
+"app.title" = "ccusage widget";
+"app.generated" = "generated %@";
+"app.refresh.now" = "Refresh now";
+"app.refreshing" = "Refreshing…";
+"app.add.hint" = "Add the widget: right-click desktop → Edit Widgets → “ccusage usage”";
+"app.no.script" = "bundled refresh-usage.sh not found";
+
+/* Detail window (widget tap deep link) */
+"detail.title" = "ccusage usage details";
+"detail.avg.day" = "avg/day this month %@";
+"detail.trend" = "Last 30 days cost";
+"detail.agent" = "By agent share (month)";
+"detail.daily" = "Daily breakdown";
+"detail.no.daily" = "No data yet";
+"app.open.detail" = "Details";

@@ -1,0 +1,161 @@
+import AppIntents
+import AppKit
+import SwiftUI
+import WidgetKit
+import CCUsageCore
+
+@main
+struct CCUsageWidgetApp: App {
+    @NSApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
+
+    var body: some Scene {
+        // Single-instance status window (a `Window` scene, not a WindowGroup:
+        // repeated widget taps must refocus, not pile up windows).
+        Window(localized("app.title"), id: "status") {
+            RootView()
+        }
+        .defaultSize(width: 460, height: 460)
+
+        // Detail window the widget deep-links into (ccusage-widget://detail).
+        Window(localized("detail.title"), id: "detail") {
+            DetailView()
+        }
+        .defaultSize(width: 620, height: 700)
+    }
+}
+
+/// Dock tile fix: on this machine the Dock kept showing the generic placeholder
+/// for the running app despite a valid CFBundleIconFile (IconServices cache).
+/// Loading the bundled .icns into NSApp.applicationIconImage at launch makes
+/// the Dock tile, window proxy icons and the widget gallery resolve the
+/// artwork regardless of that cache.
+final class AppDelegate: NSObject, NSApplicationDelegate {
+    func applicationDidFinishLaunching(_ notification: Notification) {
+        guard let url = Bundle.main.url(forResource: "AppIcon", withExtension: "icns"),
+              let image = NSImage(contentsOf: url) else { return }
+        NSApp.applicationIconImage = image
+    }
+}
+
+/// Root of the status window. Forwards widget-tap deep links
+/// (`ccusage-widget://…`, registered as the app's URL scheme) to the detail
+/// window; `.onOpenURL` fires both on cold launch via the URL and when the
+/// running app is re-activated by a widget tap.
+struct RootView: View {
+    @Environment(\.openWindow) private var openWindow
+
+    var body: some View {
+        StatusView()
+            .onOpenURL { url in
+                guard url.scheme == "ccusage-widget" else { return }
+                openWindow(id: "detail")
+            }
+    }
+}
+
+/// Exposes the in-widget refresh intent to Shortcuts/Siri so it can be
+/// triggered (and tested from the CLI) without tapping the widget:
+/// `shortcuts run "刷新 ccusage 用量"`.
+struct CCUsageShortcuts: AppShortcutsProvider {
+    static var appShortcuts: [AppShortcut] {
+        AppShortcut(
+            intent: RefreshUsageIntent(),
+            phrases: [
+                "Refresh \(.applicationName) usage",
+                "刷新 \(.applicationName) 用量",
+            ],
+            systemImageName: "arrow.clockwise"
+        )
+    }
+}
+
+struct StatusView: View {
+    @Environment(\.openWindow) private var openWindow
+    @State private var summary: UsageSummary?
+    @State private var failure: String?
+    @State private var refreshing = false
+    @State private var refreshLog = ""
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text(localized("app.title"))
+                .font(.title2.bold())
+            if let failure {
+                Text(failure)
+                    .foregroundStyle(.orange)
+            }
+            if let summary {
+                Text(String(format: localized("app.generated"), summary.generatedAt))
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                Grid(alignment: .leading, horizontalSpacing: 12, verticalSpacing: 6) {
+                    GridRow {
+                        Text(localized("period.month")).foregroundStyle(.secondary)
+                        Text(UsageFormat.money(summary.month.cost)).bold()
+                        Text(UsageFormat.tokens(summary.month.tokens) + " " + localized("unit.tok"))
+                    }
+                    GridRow {
+                        Text(localized("period.week")).foregroundStyle(.secondary)
+                        Text(UsageFormat.money(summary.week.cost)).bold()
+                        Text(UsageFormat.tokens(summary.week.tokens) + " " + localized("unit.tok"))
+                    }
+                    GridRow {
+                        Text(localized("period.today")).foregroundStyle(.secondary)
+                        Text(UsageFormat.money(summary.today.cost)).bold()
+                        Text(UsageFormat.tokens(summary.today.tokens) + " " + localized("unit.tok"))
+                    }
+                }
+                if !summary.agents.isEmpty {
+                    Divider()
+                    Text(localized("by.agent.month"))
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                    ForEach(Array(summary.agents.enumerated()), id: \.offset) { _, agent in
+                        HStack {
+                            Text(agent.name)
+                            Spacer()
+                            Text(UsageFormat.money(agent.cost))
+                            Text(UsageFormat.tokens(agent.tokens) + " tok")
+                                .foregroundStyle(.secondary)
+                        }
+                        .font(.callout)
+                    }
+                }
+            }
+            if !refreshLog.isEmpty {
+                Text(refreshLog)
+                    .font(.caption.monospaced())
+                    .foregroundStyle(.secondary)
+                    .lineLimit(4)
+            }
+            HStack {
+                Button(refreshing ? localized("app.refreshing") : localized("app.refresh.now")) {
+                    refreshing = true
+                    refreshLog = ""
+                    UsageRefresher.runAndReloadWidget { output in
+                        refreshLog = output
+                        refreshing = false
+                        reload()
+                    }
+                }
+                .disabled(refreshing)
+                Button(localized("app.open.detail")) {
+                    openWindow(id: "detail")
+                }
+                Spacer()
+                Text(localized("app.add.hint"))
+                    .font(.caption)
+                    .foregroundStyle(.tertiary)
+                    .frame(maxWidth: 200, alignment: .trailing)
+            }
+        }
+        .padding(20)
+        .onAppear(perform: reload)
+        .onOpenURL { _ in reload() }
+    }
+
+    private func reload() {
+        summary = UsageStore.load()
+        failure = UsageStore.loadFailureReason()
+    }
+}
