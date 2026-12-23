@@ -1,0 +1,37 @@
+# 变更日志 (CHANGELOG.md)
+
+> **作用**：记录项目的所有版本变更、功能新增、Bug 修复、破坏性变更。
+> **面向对象**：人类开发者、产品、用户。
+
+版本号遵循 [Semantic Versioning 2.0.0](https://semver.org/lang/zh-CN/)（MAJOR.MINOR.PATCH）。变更分类：✨ 新功能 · 🐛 修复 · 💥 破坏性变更 · 📝 文档 · 🔧 构建/工具。
+
+## [未发布]
+
+暂无未发布变更。
+
+## [1.0.0] - 2026-12-24
+
+> 首个开源版本。
+
+### ✨ 新增功能
+- WidgetKit 桌面 / 通知中心小组件两种尺寸：small 卡（月成本大字 + 今日）、medium 卡（月/周/日汇总 + 按工具份额条）
+- 明细窗口：月/周/日磁贴、本月日均、近 30 天费用柱状图（Swift Charts）、按工具占比、逐日明细表
+- launchd 每 600s 定时刷新：`ccusage` CLI → `merge-usage.js` 聚合 → 原子写 `usage.json`（真实目录 + 沙箱容器镜像双写）
+- 卡内手动刷新按钮（App Intents + `WidgetCenter.reloadTimelines`，交互需 macOS 14+）
+- 点卡片深链 `ccusage-widget://detail` 直达明细窗口
+- 中 / 英双语本地化（zh-Hans、en，随系统语言渲染）
+- 应用图标 + Dock 占位图标运行时兜底
+
+### 📝 文档
+- README：架构图、构建与安装、已知坑清单（17 条实测结论）、从零添加桌面小组件通用清单
+- CONTRIBUTING / SECURITY / AI_POLICY / AGENTS.md / CHANGELOG（本次开源治理文档集）
+
+## 历史版本
+
+| 版本 | 发布日期 | 说明 |
+|------|---------|------|
+| 1.0.0 | 2026-12-24 | 首个开源版本 |
+
+---
+
+**维护提示**：发布版本时将 [未发布] 内容移动到新版本号下，并同步上表。

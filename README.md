@@ -103,3 +103,6 @@ WidgetKit extension        状态 app（CCUsageWidget 主窗口：数值 + Refre
 ## 开源
 
 本项目以 [MIT License](LICENSE) 开源，欢迎 Issue / PR。
+
+- [贡献指南](CONTRIBUTING.md) · [安全政策](SECURITY.md) · [AI 协作政策](AI_POLICY.md)
+- [变更日志](CHANGELOG.md) · [Agent 工程指令](AGENTS.md)

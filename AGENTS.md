@@ -1,0 +1,53 @@
+# AGENTS.md — CCUsageWidget
+
+> macOS 桌面 ccusage 用量小组件（WidgetKit）。本文件面向在本仓库工作的 AI Agent；人类入门请读 [README.md](README.md)。
+
+## 项目事实
+
+- 技术栈：Swift（SwiftUI + WidgetKit + Swift Charts）、zsh/node 脚本、xcodegen 生成 Xcode 工程
+- 仓库性质：macOS 桌面小组件 app（宿主 app + widget extension + 共享库三 target）
+- 默认分支：`main`
+
+## 常用命令
+
+```bash
+xcodegen generate          # 由 project.yml 生成 CCUsageWidget.xcodeproj（生成物不入库）
+./scripts/package.sh       # 完整构建+签名+安装（门禁命令；日志 /tmp/ccusage-widget-build.log）
+```
+
+无单元测试 target；无 lint/format CI。验证 = 构建 0 error + 手动验证（见下「修改与验证」）。
+
+## 目录导航
+
+- `project.yml` — xcodegen 工程定义（唯一真源；改 target/配置改这里，不改 .xcodeproj）
+- `Sources/CCUsageCore/` — 共享库：usage.json 数据模型、RefreshUsageIntent
+- `Sources/CCUsageWidgetApp/` — 宿主 app：状态窗口、明细窗口（Swift Charts）
+- `Sources/CCUsageWidgetExtension/` — widget extension：small / medium 卡片视图
+- `scripts/` — `package.sh`（构建安装）、`refresh-usage.sh` + `merge-usage.js`（数据刷新）、`make-icon.swift`
+- `Localization/{zh-Hans,en}.lproj/` — 全部 UI 文案的唯一来源
+- `Config/` — extension entitlements 与 info plist
+- 深入文档：README「已知坑」「通用清单」两节收录了全部实测结论，改动前必读
+
+## 关键约定（违反会出错）
+
+- 宿主 app bundle id 必须是 extension bundle id 的前缀（`com.xuyao.ccusage-widget` ⊂ `…widget.widget` 式前缀规则由 xcodebuild 强制）。
+- xcodegen 会吞掉自定义 info plist 的 `NSExtension` dict：`package.sh` 构建后 `plutil -insert` 补回，勿删该步骤。
+- 全部 UI 文案走 `localized("key")`（Core 内 NSLocalizedString 封装），禁止裸 `String(localized:)` 与新硬编码字符串。
+- 数据文件双写：launchd 写真实目录 + 沙箱容器镜像；widget 读容器副本。改数据路径必须两边同步。
+- widget 表面内嵌面板禁用 Material（会盖在内容上）：用 `Color.primary.opacity(...)` + hairline 描边。
+- 强制重载 timeline 前先 `pkill -f CCUsageWidgetExtension`（暖进程持有旧二进制镜像）。
+
+## 修改与验证
+
+1. 改动前：读 README「已知坑」与目标模块源码。
+2. 改动后：`./scripts/package.sh` 构建（`grep -c "error:" /tmp/ccusage-widget-build.log` 应为 0），再手动验证受影响 surface：桌面卡片渲染、明细窗口、（涉及数据层时）`log show --predicate 'subsystem == "com.xuyao.ccusage-widget.widget"'` 看 timeline 投递。
+3. 无法验证时：明确标注“未验证”及原因，不声称通过。
+4. 范围控制：任务授权之外的问题先报告，不顺手修改。
+5. 新踩的坑写入 README「已知坑」，行为变化同步 CHANGELOG。
+
+## 禁止事项
+
+- 不在本文件之外新增指令文件而不在此登记。
+- 不把私人环境信息（本机绝对路径、凭证引用、个人记忆配置）写入本仓库公开文件。
+- 不修改治理文件（.github/、AGENTS.md、LICENSE）而不说明原因。
+- 相关文档：[CONTRIBUTING.md](CONTRIBUTING.md) · [AI_POLICY.md](AI_POLICY.md) · [SECURITY.md](SECURITY.md) · [CHANGELOG.md](CHANGELOG.md)
