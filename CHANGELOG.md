@@ -13,6 +13,7 @@
 - 状态窗三行 Grid 与 medium 卡三行 metric 改为数据驱动循环；卡片头部行（品牌+刷新钮）抽为共享 `headerRow`
 
 ### 🐛 Bug 修复
+- `refresh-usage.sh` 并发与写入安全：新增 `mkdir` 非阻塞互斥锁（`.refresh.lock`，sleep 1 重试至多约 240s，超时 exit 1 并提示持有者 pid；锁内写持有者 pid，EXIT trap 清锁与残留临时文件）——修复 launchd / 状态窗刷新钮 / 卡内 intent 三路并发共用固定 `usage.json.tmp` 互相踩踏的问题；主写与镜像改用 `mktemp` 唯一临时名并在发布前校验非空；主 `mv` 失败显式报错非零退出，镜像失败降级为 ok 行附 `mirror=degraded`；ok 行只在主写入成功后打印，month 读取失败打 `month=?`
 - 状态窗 agent 行单位文案改用本地化键 `unit.tok`（原硬编码 `" tok"`，违反全文案走 localized() 的约定）
 - `merge-usage.js` 数据契约硬化：周期行不再盲取 `rows[0]`——today 校验本地日期、week/month 校验周期格式，不符或空输入降级为零值快照并标记 `degraded: true`（不再整体抛错让卡片停留在旧数据）；新增 `scripts/merge-usage.test.js` 契约测试（8 例，`node --test`）
 

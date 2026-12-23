@@ -37,9 +37,37 @@ done
 
 mkdir -p "$HOME/Library/Logs"
 WORK="$(mktemp -d "$OUT_DIR/work.XXXXXX")"
-trap 'rm -rf "$WORK"' EXIT
+TMP=""
+LOCK_HELD=0
 
 fail() { echo "error: $1" >&2; exit 1; }
+
+# --- cross-process mutual exclusion --------------------------------------
+# launchd (every 600s), the status app's Refresh button and the in-widget
+# refresh intent can all trigger this script concurrently. A non-blocking
+# `mkdir` lock serializes them; waiters retry once per second for up to
+# ~240s before giving up. The lock dir holds the owner pid for diagnosis.
+LOCK_DIR="$OUT_DIR/.refresh.lock"
+LOCK_WAITED=0
+until mkdir "$LOCK_DIR" 2>/dev/null; do
+  if (( LOCK_WAITED >= 240 )); then
+    echo "error: another refresh in progress (lock held by pid $(cat "$LOCK_DIR/pid" 2>/dev/null || echo '?'), waited ${LOCK_WAITED}s)" >&2
+    exit 1
+  fi
+  sleep 1
+  LOCK_WAITED=$(( LOCK_WAITED + 1 ))
+done
+echo $$ > "$LOCK_DIR/pid"
+LOCK_HELD=1
+
+cleanup() {
+  rm -rf "$WORK"
+  [[ -n "$TMP" && -e "$TMP" ]] && rm -f "$TMP"
+  if (( LOCK_HELD )) && [[ "$(cat "$LOCK_DIR/pid" 2>/dev/null)" == "$$" ]]; then
+    rm -rf "$LOCK_DIR"
+  fi
+}
+trap cleanup EXIT
 
 "$CC" daily --json --last 1                  > "$WORK/daily-last1.json" 2>"$WORK/e1" || fail "ccusage daily --last 1: $(tail -1 "$WORK/e1")"
 "$CC" weekly --json --last 1                 > "$WORK/weekly.json"      2>"$WORK/e2" || fail "ccusage weekly --last 1: $(tail -1 "$WORK/e2")"
@@ -61,16 +89,33 @@ node "$MERGE" \
   "$WORK/daily7.json" \
   "$WORK/daily30.json" > "$WORK/usage.json" || fail "merge-usage.js failed"
 
-mv "$WORK/usage.json" "$OUT_DIR/usage.json.tmp"
-mv "$OUT_DIR/usage.json.tmp" "$OUT_DIR/usage.json"
+# --- primary write: unique temp name, non-empty check, atomic rename -----
+# mktemp gives each concurrent (or stale) run its own temp file, so no run
+# can clobber another's in-flight snapshot. The rename publishes it.
+TMP="$(mktemp "$OUT_DIR/usage.json.XXXXXX")" || fail "mktemp in $OUT_DIR failed"
+cp "$WORK/usage.json" "$TMP" || fail "copy merged snapshot to $TMP failed"
+[[ -s "$TMP" ]] || fail "merged snapshot is empty, refusing to publish"
+mv "$TMP" "$OUT_DIR/usage.json" || fail "publishing $TMP -> $OUT_DIR/usage.json failed"
+TMP=""
 
 # Mirror the snapshot to the other directory when writable, so the sandboxed
 # widget extension (reads its container mirror) and the non-sandboxed status
 # app (reads the real directory) always see a fresh copy.
+# Mirror failures degrade (mirror=degraded on the ok line) instead of
+# failing the whole refresh: the primary directory is authoritative.
+MIRROR_STATUS=""
 for M in "$REAL_DIR" "$CONT_DIR"; do
   [[ "$M" == "$OUT_DIR" ]] && continue
   writable_dir "$M" || continue
-  cp "$OUT_DIR/usage.json" "$M/usage.json.tmp" && mv "$M/usage.json.tmp" "$M/usage.json"
+  MTMP="$(mktemp "$M/usage.json.XXXXXX")"
+  if [[ -z "$MTMP" ]] || ! cp "$OUT_DIR/usage.json" "$MTMP" 2>/dev/null || ! mv "$MTMP" "$M/usage.json" 2>/dev/null; then
+    echo "warning: mirror write to $M failed (degraded)" >&2
+    MIRROR_STATUS="degraded"
+    [[ -n "$MTMP" && -e "$MTMP" ]] && rm -f "$MTMP"
+  fi
 done
 
-echo "ok $(date +%FT%T%z) dir=$OUT_DIR month=$(node -e "console.log(require('$OUT_DIR/usage.json').month.cost.toFixed(2))" 2>/dev/null)"
+# The ok line is printed only after the primary write succeeded (fail()
+# exits otherwise). month=? when the snapshot cannot be re-read.
+MONTH="$(node -e "console.log(require('$OUT_DIR/usage.json').month.cost.toFixed(2))" 2>/dev/null)" || MONTH=""
+echo "ok $(date +%FT%T%z) dir=$OUT_DIR month=${MONTH:-?}${MIRROR_STATUS:+ mirror=$MIRROR_STATUS}"
