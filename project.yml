@@ -44,3 +44,23 @@ targets:
         CODE_SIGN_ENTITLEMENTS: Config/WidgetExtension.entitlements
         CODE_SIGN_IDENTITY: "-"
         DEVELOPMENT_TEAM: ""
+  CCUsageCoreTests:
+    type: bundle.unit-test
+    platform: macOS
+    sources: [Tests/CCUsageCoreTests]
+    dependencies:
+      - target: CCUsageCore
+    settings:
+      base:
+        GENERATE_INFOPLIST_FILE: YES
+        CODE_SIGN_IDENTITY: "-"
+        DEVELOPMENT_TEAM: ""
+schemes:
+  CCUsageWidgetApp:
+    build:
+      targets:
+        CCUsageWidgetApp: all
+    test:
+      config: Debug
+      targets:
+        - CCUsageCoreTests
