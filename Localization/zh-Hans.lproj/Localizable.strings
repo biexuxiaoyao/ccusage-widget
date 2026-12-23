@@ -34,6 +34,10 @@
 "app.add.hint" = "添加小组件：右键桌面 → 编辑小组件 → “ccusage 用量”";
 "app.no.script" = "未找到内置 refresh-usage.sh";
 
+/* 隐私模式 */
+"settings.privacy" = "隐私模式（金额打码）";
+"privacy.masked" = "••••";
+
 /* Detail window (widget tap deep link) */
 "detail.title" = "ccusage 用量明细";
 "detail.avg.day" = "本月日均 %@";

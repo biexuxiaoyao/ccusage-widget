@@ -34,6 +34,10 @@
 "app.add.hint" = "Add the widget: right-click desktop → Edit Widgets → “ccusage usage”";
 "app.no.script" = "bundled refresh-usage.sh not found";
 
+/* Privacy mode */
+"settings.privacy" = "Privacy mode (mask amounts)";
+"privacy.masked" = "••••";
+
 /* Detail window (widget tap deep link) */
 "detail.title" = "ccusage usage details";
 "detail.avg.day" = "avg/day this month %@";

@@ -8,6 +8,7 @@
 ## [未发布]
 
 ### ✨ 新功能
+- 隐私模式（金额打码）：状态窗新增"隐私模式"复选框，开启后卡片（small/medium）、状态窗与明细窗的所有金额显示为固定 "••••" 遮罩（`UsageFormat.maskedMoney`，不泄露位数），tokens 数字保留；设置持久化在同目录 `settings.json`（`SettingsStore`，宿主 app 双写真实目录+容器镜像，坏 JSON/缺失回落默认值），切换后 `WidgetReloader.reloadAll()` 促使卡片立即重载；中英双语 keys（`settings.privacy` / `privacy.masked`），新增 `PrivacyModeTests` 6 例
 - 数据新鲜度分级显示（fresh / stale / expired）：以 usage.json 的 `generatedAt` 计算年龄（≤15min 无提示；15–60min 显示"数据来自 N 前"；>60min 或上次刷新报错显示过期警告），阈值常量收敛在 `UsageFormat.freshnessStaleAfter/freshnessExpiredAfter`；卡片（small/medium）与状态窗、明细窗均显示，中英双语 keys（`freshness.stale` / `freshness.expired` / `freshness.expired.error`）
 - `refresh-usage.sh` 新增 `refresh-state.json` 旁车（原子写 + 镜像双写）：`lastAttemptAt` / `lastSuccessAt` / `lastError`；Swift 侧 `UsageStore.loadRefreshState()` 容错读取（缺失/坏 JSON → nil）
 - 新鲜度单测 `UsageFreshnessTests`（注入 Date，覆盖阈值边界、lastError 覆盖、双 ISO 格式解析、部分字段解码）

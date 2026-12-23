@@ -105,6 +105,15 @@ public enum UsageFormat {
         value.formatted(.currency(code: "USD").precision(.fractionLength(2)))
     }
 
+    /// Privacy-mode money placeholder: a FIXED mask (localized
+    /// "privacy.masked", "••••" in both bundled languages) identical for
+    /// every amount, so the mask itself leaks no digit count, magnitude or
+    /// currency. Token counts are not masked (not sensitive).
+    public static func maskedMoney(_ value: Double) -> String {
+        _ = value // intentionally unused: the mask is length-invariant
+        return localized("privacy.masked")
+    }
+
     /// 1234567890 -> "1.23B", 456789 -> "457K", 1234 -> "1.2K"
     public static func tokens(_ value: Int64) -> String {
         let v = Double(value)

@@ -15,12 +15,33 @@ final class UsageSession: ObservableObject {
     /// refresh-state.json sidecar (nil when missing/undecodable); drives the
     /// freshness notice. Loaded together with the snapshot in reload().
     @Published var refreshState: RefreshState?
+    /// Privacy mode (settings.json): when true, every money figure renders
+    /// as the fixed "••••" mask. Loaded in reload() so both windows share
+    /// the same source of truth.
+    @Published var privacyMode = false
 
     func reload() {
         let (loaded, reason) = UsageStore.loadWithReason()
         summary = loaded
         failure = reason
         refreshState = UsageStore.loadRefreshState()
+        privacyMode = SettingsStore.load().privacyMode
+    }
+
+    /// Money rendering honouring privacy mode: masked "••••" when on,
+    /// real currency otherwise. All app surfaces go through this.
+    func money(_ value: Double) -> String {
+        privacyMode ? UsageFormat.maskedMoney(value) : UsageFormat.money(value)
+    }
+
+    /// Flip privacy mode: persist to settings.json (dual-write, host app
+    /// side), refresh this window's display, then ask WidgetKit to reload
+    /// both timelines so the desktop cards pick up the change immediately
+    /// instead of waiting for their next scheduled reload.
+    func setPrivacyMode(_ enabled: Bool) {
+        SettingsStore.save(privacyMode: enabled)
+        privacyMode = enabled
+        WidgetReloader.reloadAll()
     }
 
     /// Freshness grade of the current snapshot (shared by the status and

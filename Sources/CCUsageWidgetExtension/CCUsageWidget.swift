@@ -13,11 +13,16 @@ struct UsageEntry: TimelineEntry {
     /// when the file is missing or undecodable — freshness then grades on
     /// generatedAt alone.
     let refreshState: RefreshState?
+    /// Privacy mode snapshotted from settings.json at timeline build time
+    /// (same dual-written file the status app toggles). Money renders as
+    /// "••••" while true; token counts stay visible.
+    let privacyMode: Bool
 }
 
 struct UsageTimelineProvider: TimelineProvider {
     func placeholder(in context: Context) -> UsageEntry {
-        UsageEntry(date: Date(), summary: nil, failure: nil, refreshState: nil)
+        UsageEntry(date: Date(), summary: nil, failure: nil, refreshState: nil,
+                   privacyMode: false)
     }
 
     func getSnapshot(in context: Context, completion: @escaping (UsageEntry) -> Void) {
@@ -26,10 +31,11 @@ struct UsageTimelineProvider: TimelineProvider {
 
     func getTimeline(in context: Context, completion: @escaping (Timeline<UsageEntry>) -> Void) {
         let entry = entry()
-        os_log("getTimeline entries=%d summary=%{public}@ failure=%{public}@ period=%{public}@",
+        os_log("getTimeline entries=%d summary=%{public}@ failure=%{public}@ period=%{public}@ privacy=%{public}@",
                log: wlog, type: .default, 1,
                entry.summary != nil ? "yes" : "no",
-               entry.failure ?? "-", entry.monthPeriod)
+               entry.failure ?? "-", entry.monthPeriod,
+               entry.privacyMode ? "on" : "off")
         // The launchd job rewrites usage.json every 10 minutes; ask WidgetKit
         // for a refresh a bit faster so the widget tracks it closely. The
         // system may defer; the next system reload still picks up the file.
@@ -40,12 +46,13 @@ struct UsageTimelineProvider: TimelineProvider {
     private func entry() -> UsageEntry {
         let (summary, reason) = UsageStore.loadWithReason()
         let refreshState = UsageStore.loadRefreshState()
+        let privacyMode = SettingsStore.load().privacyMode
         os_log("entry() load=%{public}@ failure=%{public}@",
                log: wlog, type: .default,
                summary != nil ? "ok" : "nil",
                reason ?? "-")
         return UsageEntry(date: Date(), summary: summary, failure: reason,
-                          refreshState: refreshState)
+                          refreshState: refreshState, privacyMode: privacyMode)
     }
 }
 
@@ -101,6 +108,13 @@ struct UsageWidgetView: View {
     var entry: UsageEntry
     var family: WidgetFamily
 
+    /// Money rendering honouring the entry's privacy-mode snapshot: fixed
+    /// "••••" mask when on, real currency otherwise. Tokens are never
+    /// masked (not sensitive).
+    private func money(_ value: Double) -> String {
+        entry.privacyMode ? UsageFormat.maskedMoney(value) : UsageFormat.money(value)
+    }
+
     /// Deep link registered by the host app (CFBundleURLTypes in package.sh):
     /// tapping anywhere on the card opens the app's detail window. The
     /// in-card refresh button keeps its own App Intent tap target.
@@ -148,12 +162,12 @@ struct UsageWidgetView: View {
     private func smallBody(_ s: UsageSummary) -> some View {
         VStack(alignment: .leading, spacing: 6) {
             headerRow
-            Text(UsageFormat.money(s.month.cost))
+            Text(money(s.month.cost))
                 .font(.system(size: 30, weight: .bold, design: .rounded))
                 .monospacedDigit()
                 .widgetAccentable()
             VStack(alignment: .leading, spacing: 1) {
-                Text(String(format: localized("today.cost"), UsageFormat.money(s.today.cost)))
+                Text(String(format: localized("today.cost"), money(s.today.cost)))
                     .font(.caption)
                     .foregroundStyle(.primary)
                     .monospacedDigit()
@@ -279,7 +293,7 @@ struct UsageWidgetView: View {
                     .foregroundStyle(.secondary)
                     .fixedSize()
                 Spacer(minLength: 6)
-                Text(UsageFormat.money(cost))
+                Text(money(cost))
                     .font(hero
                         ? .system(size: 20, weight: .bold, design: .rounded)
                         : .system(size: 15, weight: .semibold, design: .rounded))
@@ -307,7 +321,7 @@ struct UsageWidgetView: View {
                     .foregroundStyle(.primary)
                     .lineLimit(1)
                 Spacer(minLength: 8)
-                Text(UsageFormat.money(agent.cost))
+                Text(money(agent.cost))
                     .font(.caption.weight(.medium))
                     .monospacedDigit()
                     .foregroundStyle(.secondary)

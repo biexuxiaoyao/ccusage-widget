@@ -95,7 +95,7 @@ struct StatusView: View {
                     ForEach(rows, id: \.0) { key, period in
                         GridRow {
                             Text(localized(key)).foregroundStyle(.secondary)
-                            Text(UsageFormat.money(period.cost)).bold()
+                            Text(session.money(period.cost)).bold()
                             Text(UsageFormat.tokensWithUnit(period.tokens))
                         }
                     }
@@ -109,7 +109,7 @@ struct StatusView: View {
                         HStack {
                             Text(agent.name)
                             Spacer()
-                            Text(UsageFormat.money(agent.cost))
+                            Text(session.money(agent.cost))
                             Text(UsageFormat.tokensWithUnit(agent.tokens))
                                 .foregroundStyle(.secondary)
                         }
@@ -117,6 +117,13 @@ struct StatusView: View {
                     }
                 }
             }
+            Divider()
+            Toggle(localized("settings.privacy"), isOn: Binding(
+                get: { session.privacyMode },
+                set: { session.setPrivacyMode($0) }
+            ))
+            .toggleStyle(.checkbox)
+            .font(.callout)
             if !session.refreshLog.isEmpty {
                 Text(session.refreshLog)
                     .font(.caption.monospaced())

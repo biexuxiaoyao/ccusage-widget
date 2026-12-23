@@ -1,9 +1,9 @@
 # 数据契约（Data Contract）
 
-> 本文档描述 widget 数据层两个 JSON 文件的字段契约。所有行为均与仓库代码核对：
-> - 写入方：`scripts/refresh-usage.sh`（launchd 定时任务 / 状态窗 Refresh / 卡内刷新 intent 共用）
+> 本文档描述 widget 数据层 JSON 文件的字段契约。所有行为均与仓库代码核对：
+> - 写入方：`scripts/refresh-usage.sh`（launchd 定时任务 / 状态窗 Refresh / 卡内刷新 intent 共用）；`Sources/CCUsageCore/SettingsStore.swift`（settings.json，宿主 app 写入）
 > - 聚合方：`scripts/merge-usage.js`（stdout 输出 usage.json 内容）
-> - 读取方：`Sources/CCUsageCore/Usage.swift`（`UsageSummary` / `RefreshState` / `UsageStore`）
+> - 读取方：`Sources/CCUsageCore/Usage.swift`（`UsageSummary` / `RefreshState` / `UsageStore`）、`Sources/CCUsageCore/SettingsStore.swift`（`AppSettings`）
 
 ## 文件位置
 
@@ -50,6 +50,14 @@
 | `lastAttemptAt` | string（ISO-8601 UTC，`date -u +%FT%TZ`，无毫秒） | 是 | 取到互斥锁后立即写"本次尝试=now"（保留旧 success/error） | 无 UI 直接消费（诊断/排障用；`loadRefreshState()` 会解出但当前界面不显示） |
 | `lastSuccessAt` | string（同格式） | 是 | 仅主写成功后写 now；失败保留旧值；成功时同时清空 `lastError` | 无 UI 直接消费（诊断用） |
 | `lastError` | string（失败原因，截断至 200 字符） | 是 | 锁内任一 `fail` 路径写入；成功后置 `null` | `UsageFormat.freshness`：**非空 `lastError` 无条件判 `.expired`**（`FreshnessNotice` 显示 `freshness.expired.error`） |
+
+## settings.json
+
+用户设置（当前仅"隐私模式"一个开关），由**宿主 app 独占写入**（状态窗 Toggle 切换时原子写）：主写本进程可见目录（真实目录），再尽力镜像沙箱容器副本——镜像失败仅记 os_log/stderr，不阻断切换。刻意不用 UserDefaults：宿主 app 非沙箱而 extension 沙箱，二者的 UserDefaults 域互相隔离，JSON 文件与 usage.json 同目录双写才能让两边看到同一份设置。读取方（extension 与状态窗/明细窗）容错：文件缺失 / 不可读 / 坏 JSON → 默认值（privacyMode=false），不抛错。
+
+| 字段 | 类型 | 可空 | 写入方 | 消费方 | 说明 |
+|------|------|------|--------|--------|------|
+| `privacyMode` | boolean | **是**（缺省按 `false` 解码） | 宿主 app `SettingsStore.save(privacyMode:)`（状态窗 Toggle） | `UsageTimelineProvider.entry()`（getTimeline 快照进 `UsageEntry.privacyMode`）、状态窗/明细窗 `UsageSession.reload()` | `true` → 所有金额位置渲染 `UsageFormat.maskedMoney`（固定 `••••`，localized `privacy.masked`，不泄露位数）；tokens 不打码。切换后宿主 app 调 `WidgetReloader.reloadAll()`，卡片在下次 timeline 重载时生效 |
 
 ## 新鲜度阈值（唯一真源：`UsageFormat`）
 
