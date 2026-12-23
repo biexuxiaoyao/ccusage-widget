@@ -11,13 +11,15 @@
 ## 常用命令
 
 ```bash
-xcodegen generate          # 由 project.yml 生成 CCUsageWidget.xcodeproj（生成物不入库）
-./scripts/package.sh       # 完整构建+签名+安装（门禁命令；日志 /tmp/ccusage-widget-build.log）
-xcodebuild test -project CCUsageWidget.xcodeproj -scheme CCUsageWidgetApp \
-  -destination 'platform=macOS,arch=arm64' CODE_SIGN_IDENTITY="-" DEVELOPMENT_TEAM=""   # 单测（Tests/CCUsageCoreTests）
+./scripts/doctor.sh        # 环境诊断（只读）：工具链/node/ccusage/launchd/数据文件，逐项 OK/WARN/FAIL
+./scripts/build.sh         # 纯构建：xcodegen generate + xcodebuild → build/（日志 /tmp/ccusage-widget-build.log）
+./scripts/test.sh          # 自动化测试：xcodebuild test（Tests/CCUsageCoreTests）+ node --test scripts/*.test.js
+./scripts/package.sh       # 组合入口 = build.sh + install.sh（构建+签名+装 /Applications+launchd；门禁命令，向后兼容）
+./scripts/install.sh       # 构建后打包安装：补 plist/资源/图标 → ad-hoc 签名 → /Applications → lsregister → launchd（需先 build.sh）
+./scripts/uninstall.sh     # 逆操作：launchctl bootout + 删 plist + 删 /Applications/CCUsageWidget.app（支持 --dry-run）
 ```
 
-单元测试 target = `Tests/CCUsageCoreTests`（格式化阈值、JSON 解码回退、双语 key 对齐）；无 lint CI。GitHub Actions 对 push/PR 跑构建+单测（.github/workflows/ci.yml）。验证 = 构建 0 error + 单测通过 + 手动验证（见下「修改与验证」）。
+单元测试 target = `Tests/CCUsageCoreTests`（格式化阈值、JSON 解码回退、双语 key 对齐）+ node 契约测试 `scripts/*.test.js`（merge-usage.js）；无 lint CI。GitHub Actions 对 push/PR 跑构建+单测（.github/workflows/ci.yml）。验证 = 构建 0 error + 单测通过 + 手动验证（见下「修改与验证」）。
 
 ## 目录导航
 
@@ -25,7 +27,7 @@ xcodebuild test -project CCUsageWidget.xcodeproj -scheme CCUsageWidgetApp \
 - `Sources/CCUsageCore/` — 共享库：usage.json 数据模型、RefreshUsageIntent
 - `Sources/CCUsageWidgetApp/` — 宿主 app：状态窗口、明细窗口（Swift Charts）
 - `Sources/CCUsageWidgetExtension/` — widget extension：small / medium 卡片视图
-- `scripts/` — `package.sh`（构建安装）、`refresh-usage.sh` + `merge-usage.js`（数据刷新）、`make-icon.swift`
+- `scripts/` — `build.sh` / `test.sh` / `install.sh` / `uninstall.sh` / `doctor.sh`（构建测试安装卸载诊断）、`package.sh`（组合入口）、`env.sh`（node/ccusage 环境探测，供 source）、`refresh-usage.sh` + `merge-usage.js`（数据刷新）、`make-icon.swift`
 - `Localization/{zh-Hans,en}.lproj/` — 全部 UI 文案的唯一来源
 - `Config/` — extension entitlements 与 info plist
 - 深入文档：已知坑与 widget 通用清单已移出仓库，存于维护者本地手记（仓库同级 `../macos-widget-dev-notes.md`，外部贡献者环境中可能不存在）；改动前必读，新坑追加到该手记
@@ -33,7 +35,7 @@ xcodebuild test -project CCUsageWidget.xcodeproj -scheme CCUsageWidgetApp \
 ## 关键约定（违反会出错）
 
 - 宿主 app bundle id 必须是 extension bundle id 的前缀（`com.xuyao.ccusage-widget` ⊂ `…widget.widget` 式前缀规则由 xcodebuild 强制）。
-- xcodegen 会吞掉自定义 info plist 的 `NSExtension` dict：`package.sh` 构建后 `plutil -insert` 补回，勿删该步骤。
+- xcodegen 会吞掉自定义 info plist 的 `NSExtension` dict：`install.sh` 构建后 `plutil -insert` 补回，勿删该步骤。
 - 全部 UI 文案走 `localized("key")`（Core 内 NSLocalizedString 封装），禁止裸 `String(localized:)` 与新硬编码字符串。
 - 数据文件双写：launchd 写真实目录 + 沙箱容器镜像；widget 读容器副本。改数据路径必须两边同步。
 - widget 表面内嵌面板禁用 Material（会盖在内容上）：用 `Color.primary.opacity(...)` + hairline 描边。

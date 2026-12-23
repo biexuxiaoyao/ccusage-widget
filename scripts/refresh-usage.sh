@@ -10,11 +10,22 @@
 # writable candidate and mirror to the other one whenever it is writable.
 set -u
 
-export PATH="$HOME/.npm-global/bin:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin"
+# Shared environment probe (scripts/env.sh, shipped next to this script in the
+# app bundle): prepends node-manager bin dirs (nvm/fnm/volta/mise/bun/npm-global)
+# to the historical default PATH. When nothing extra is found, CCUSAGE_ENV_PATH
+# equals the old hardcoded PATH byte-for-byte, so behaviour is unchanged.
+# Falls back to the legacy hardcoded PATH if env.sh is missing (stale bundle).
+ENV_SH="${0:A:h}/env.sh"
+if [[ -f "$ENV_SH" ]]; then
+  source "$ENV_SH"
+  export PATH="$CCUSAGE_ENV_PATH"
+else
+  export PATH="$HOME/.npm-global/bin:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin"
+fi
 
 CC="${CCUSAGE_BIN:-}"
 if [[ -z "$CC" ]]; then
-  CC="$(command -v ccusage || true)"
+  CC="${CCUSAGE_CCUSAGE_BIN:-$(command -v ccusage || true)}"
 fi
 if [[ -z "$CC" ]]; then
   echo "error: ccusage not found on PATH (set CCUSAGE_BIN)" >&2

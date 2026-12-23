@@ -21,10 +21,15 @@
    brew install xcodegen        # 工程生成器
    git clone https://github.com/biexuxiaoyao/ccusage-widget.git
    cd ccusage-widget
-   ./scripts/package.sh         # xcodegen → xcodebuild → 补 plist → ad-hoc 签名 → 装到 /Applications
+   ./scripts/doctor.sh          # 环境诊断（只读）：工具链 / node / ccusage / launchd / 数据文件
+   ./scripts/build.sh           # 纯构建：xcodegen → xcodebuild → build/（不装系统、不改 /Applications）
+   ./scripts/test.sh            # 自动化测试：Swift 单测 + node 契约测试
+   ./scripts/package.sh         # 组合入口（可选）：构建 + 补 plist + ad-hoc 签名 + 装到 /Applications + launchd
    ```
 
-   依赖：Xcode（支持 WidgetKit 的 SDK）、node（merge 脚本用）、`ccusage` 在 PATH。
+   只验证代码不需要 `package.sh`：`doctor.sh` → `build.sh` → `test.sh` 即全部所需，不改动系统（不写 /Applications、不注册 launchd）。`package.sh` 会安装到 /Applications 并注册每 10 分钟一次的 launchd 刷新任务。
+
+   依赖：Xcode（支持 WidgetKit 的 SDK）、node（merge 脚本与 node 测试用）、`ccusage` 在 PATH（nvm/fnm/volta/mise/bun 安装的 node 亦可，`scripts/env.sh` 会自动探测；也可用 `CCUSAGE_BIN` 显式指定）。
 4. 验证：门禁三层 = ① `./scripts/package.sh` 构建成功（0 error）；② 单元测试 `xcodegen generate && xcodebuild test -project CCUsageWidget.xcodeproj -scheme CCUsageWidgetApp -destination 'platform=macOS,arch=arm64' CODE_SIGN_IDENTITY="-" DEVELOPMENT_TEAM=""`（Tests/CCUsageCoreTests，覆盖格式化、解码回退、双语文案键对齐）；③ 按 README「构建与安装」手动验证受影响 surface（卡片渲染截图、明细窗口）。PR 中附验证记录。GitHub Actions（macos-15）对 push/PR 自动跑 ② 的等价门禁。
 5. 提交信息：Conventional Commits（`feat:` / `fix:` / `docs:` 等）。
 6. 发起 PR，按模板填写：动机、变更内容、验证方式、关联 issue。
