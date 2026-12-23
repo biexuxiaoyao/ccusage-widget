@@ -95,3 +95,7 @@ WidgetKit extension        状态 app（CCUsageWidget 主窗口：数值 + Refre
 ## 与 Raycast 的关系
 
 无。Raycast 侧的 basalt-raycast 扩展（聊天 / Basalt metrics / ccusage 列表）原样保留，两者数据源独立（Raycast 扩展实时 shell 出 ccusage；本 widget 读 launchd 缓存文件）。
+
+## 开源
+
+本项目以 [MIT License](LICENSE) 开源，欢迎 Issue / PR。
