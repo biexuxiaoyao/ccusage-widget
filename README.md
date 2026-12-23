@@ -1,5 +1,7 @@
 # CCUsageWidget
 
+[![CI](https://github.com/biexuxiaoyao/ccusage-widget/actions/workflows/ci.yml/badge.svg)](https://github.com/biexuxiaoyao/ccusage-widget/actions/workflows/ci.yml)
+
 macOS 原生 WidgetKit 桌面小组件：把 [ccusage](https://github.com/ryoppippi/ccusage) 的本地用量（今日 / 周 / 月成本与 tokens、按工具占比）渲染成桌面 / 通知中心卡片。**无常驻进程**——数据由 launchd 定时刷新为本地 JSON，WidgetKit 由系统渲染。
 
 ![ccusage 桌面小组件（medium 卡片）](assets/readme-card.png)
