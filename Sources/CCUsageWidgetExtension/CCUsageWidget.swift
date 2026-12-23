@@ -266,17 +266,8 @@ struct UsageWidgetView: View {
                     .monospacedDigit()
                     .foregroundStyle(.secondary)
             }
-            GeometryReader { geo in
-                ZStack(alignment: .leading) {
-                    Capsule()
-                        .fill(Color.primary.opacity(0.08))
-                        .frame(height: WidgetMetrics.barHeight)
-                    Capsule()
-                        .fill(Color.accentColor)
-                        .frame(width: max(WidgetMetrics.barHeight, geo.size.width * UsageFormat.share(agent.cost, top)), height: WidgetMetrics.barHeight)
-                }
-            }
-            .frame(height: WidgetMetrics.barHeight)
+            ShareBar(value: agent.cost, top: top,
+                     height: WidgetMetrics.barHeight, minWidth: WidgetMetrics.barHeight)
         }
     }
 }

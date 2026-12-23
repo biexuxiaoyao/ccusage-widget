@@ -7,42 +7,39 @@ import CCUsageCore
 /// status window's summary. Same Apple design vocabulary as the card:
 /// semantic styles, rounded tabular hero numbers, hairlines, accent bars.
 struct DetailView: View {
-    @State private var summary: UsageSummary?
-    @State private var failure: String?
-    @State private var refreshing = false
-    @State private var refreshLog = ""
+    @StateObject private var session = UsageSession()
 
     private var days: [DailyUsage] {
-        summary?.daily30 ?? summary?.daily7 ?? []
+        session.summary?.daily30 ?? session.summary?.daily7 ?? []
     }
 
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
                 header
-                if let failure {
+                if let failure = session.failure {
                     Text(failure)
                         .font(.callout)
                         .foregroundStyle(.orange)
                 }
-                if let summary {
+                if let summary = session.summary {
                     tiles(summary)
                     trendSection
                     agentSection(summary)
                     dailySection
                 }
-                if !refreshLog.isEmpty {
-                    Text(refreshLog)
-                        .font(.caption.monospaced())
-                        .foregroundStyle(.secondary)
-                        .lineLimit(3)
+                if !session.refreshLog.isEmpty {
+                    Text(session.refreshLog)
+                    .font(.caption.monospaced())
+                    .foregroundStyle(.secondary)
+                    .lineLimit(3)
                 }
             }
             .padding(20)
             .frame(maxWidth: .infinity, alignment: .leading)
         }
-        .onAppear(perform: reload)
-        .onOpenURL { _ in reload() }
+        .onAppear { session.reload() }
+        .onOpenURL { _ in session.reload() }
     }
 
     // MARK: - Header
@@ -51,27 +48,21 @@ struct DetailView: View {
         HStack(alignment: .firstTextBaseline, spacing: 10) {
             Text(localized("detail.title"))
                 .font(.title2.bold())
-            if let summary {
+            if let summary = session.summary {
                 Text(String(format: localized("app.generated"), summary.generatedAt))
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }
             Spacer()
             Button {
-                refreshing = true
-                refreshLog = ""
-                UsageRefresher.runAndReloadWidget { output in
-                    refreshLog = output
-                    refreshing = false
-                    reload()
-                }
+                session.refresh()
             } label: {
                 Label(
-                    refreshing ? localized("app.refreshing") : localized("app.refresh.now"),
+                    session.refreshing ? localized("app.refreshing") : localized("app.refresh.now"),
                     systemImage: "arrow.clockwise"
                 )
             }
-            .disabled(refreshing)
+            .disabled(session.refreshing)
         }
     }
 
@@ -185,16 +176,7 @@ struct DetailView: View {
                             .foregroundStyle(.secondary)
                             .monospacedDigit()
                     }
-                    GeometryReader { geo in
-                        ZStack(alignment: .leading) {
-                            Capsule()
-                                .fill(Color.primary.opacity(0.08))
-                            Capsule()
-                                .fill(Color.accentColor)
-                                .frame(width: max(3, geo.size.width * UsageFormat.share(agent.cost, total)))
-                        }
-                    }
-                    .frame(height: 4)
+                    ShareBar(value: agent.cost, top: total, height: 4)
                     Text(UsageFormat.tokensWithUnit(agent.tokens))
                         .font(.caption2)
                         .foregroundStyle(.tertiary)
@@ -248,9 +230,4 @@ struct DetailView: View {
         }
     }
 
-    private func reload() {
-        let (loaded, reason) = UsageStore.loadWithReason()
-        summary = loaded
-        failure = reason
-    }
 }

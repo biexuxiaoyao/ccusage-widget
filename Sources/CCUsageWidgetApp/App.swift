@@ -71,20 +71,17 @@ struct CCUsageShortcuts: AppShortcutsProvider {
 
 struct StatusView: View {
     @Environment(\.openWindow) private var openWindow
-    @State private var summary: UsageSummary?
-    @State private var failure: String?
-    @State private var refreshing = false
-    @State private var refreshLog = ""
+    @StateObject private var session = UsageSession()
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             Text(localized("app.title"))
                 .font(.title2.bold())
-            if let failure {
+            if let failure = session.failure {
                 Text(failure)
                     .foregroundStyle(.orange)
             }
-            if let summary {
+            if let summary = session.summary {
                 Text(String(format: localized("app.generated"), summary.generatedAt))
                     .font(.caption)
                     .foregroundStyle(.secondary)
@@ -119,23 +116,17 @@ struct StatusView: View {
                     }
                 }
             }
-            if !refreshLog.isEmpty {
-                Text(refreshLog)
+            if !session.refreshLog.isEmpty {
+                Text(session.refreshLog)
                     .font(.caption.monospaced())
                     .foregroundStyle(.secondary)
                     .lineLimit(4)
             }
             HStack {
-                Button(refreshing ? localized("app.refreshing") : localized("app.refresh.now")) {
-                    refreshing = true
-                    refreshLog = ""
-                    UsageRefresher.runAndReloadWidget { output in
-                        refreshLog = output
-                        refreshing = false
-                        reload()
-                    }
+                Button(session.refreshing ? localized("app.refreshing") : localized("app.refresh.now")) {
+                    session.refresh()
                 }
-                .disabled(refreshing)
+                .disabled(session.refreshing)
                 Button(localized("app.open.detail")) {
                     openWindow(id: "detail")
                 }
@@ -147,13 +138,7 @@ struct StatusView: View {
             }
         }
         .padding(20)
-        .onAppear(perform: reload)
-        .onOpenURL { _ in reload() }
-    }
-
-    private func reload() {
-        let (loaded, reason) = UsageStore.loadWithReason()
-        summary = loaded
-        failure = reason
+        .onAppear { session.reload() }
+        .onOpenURL { _ in session.reload() }
     }
 }
