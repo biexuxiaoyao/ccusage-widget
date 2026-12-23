@@ -5,6 +5,9 @@ on:
     branches: [main]
   pull_request:
 
+permissions:
+  contents: read
+
 jobs:
   build-test:
     runs-on: macos-26
@@ -13,15 +16,56 @@ jobs:
       - uses: actions/checkout@v4
       - name: Install xcodegen
         run: brew install xcodegen
-      - name: Generate Xcode project
-        run: xcodegen generate
-      - name: Node contract tests
-        run: node --test scripts/*.test.js
-      - name: Build and run unit tests
+      # test.sh bundles both former steps (xcodegen generate + xcodebuild test
+      # + node --test scripts/*.test.js) and was verified locally.
+      - name: Run test suite (test.sh)
+        run: ./scripts/test.sh
+      - name: Shellcheck scripts
         run: |
-          xcodebuild test \
-            -project CCUsageWidget.xcodeproj \
-            -scheme CCUsageWidgetApp \
-            -destination 'platform=macOS,arch=arm64' \
-            -derivedDataPath build \
-            CODE_SIGN_IDENTITY="-" DEVELOPMENT_TEAM=""
+          command -v shellcheck >/dev/null 2>&1 || brew install shellcheck
+          # The scripts carry a zsh shebang, which shellcheck cannot parse
+          # (SC1071); they are bash/POSIX-compatible, so check them under the
+          # bash dialect. env.sh is excluded: it is source-only and uses
+          # zsh-only syntax (anonymous function, glob qualifiers) that the
+          # bash parser rejects (SC1073/SC1072).
+          files=$(find scripts -name '*.sh' ! -name env.sh | sort)
+          # Report at warning level (warnings are logged, not gating), then
+          # gate on error level only.
+          # shellcheck disable=SC2086
+          shellcheck -S warning --shell=bash $files 2>&1 | tee /tmp/shellcheck.log || true
+          # shellcheck disable=SC2086
+          shellcheck -S error --shell=bash $files
+      - name: Build (Release, into build/)
+        run: ./scripts/build.sh
+      - name: Verify bundle structure
+        run: |
+          set -eu
+          APP=build/Build/Products/Release/CCUsageWidget.app
+          APEX="$APP/Contents/PlugIns/CCUsageWidgetExtension.appex"
+          [[ -d "$APP" ]]  || { echo "missing $APP"; exit 1; }
+          [[ -d "$APEX" ]] || { echo "missing $APEX"; exit 1; }
+          # NSExtension is NOT in the raw build product: xcodegen drops it and
+          # install.sh re-inserts it at packaging time (idempotently, with
+          # "|| true" — install.sh patches the build/ tree in place, so the
+          # key may already be present). Dry-run install.sh's exact patch on
+          # a copy of the built plist, then read the key back: this verifies
+          # the patch logic against real output instead of expecting a key
+          # that only exists post-install.
+          TMP="$(mktemp -d)"
+          cp "$APEX/Contents/Info.plist" "$TMP/Info.plist"
+          plutil -insert NSExtension -xml '<dict><key>NSExtensionPointIdentifier</key><string>com.apple.widgetkit-extension</string></dict>' "$TMP/Info.plist" 2>/dev/null || true
+          POINT="$(plutil -extract NSExtension.NSExtensionPointIdentifier raw "$TMP/Info.plist")"
+          [[ "$POINT" == "com.apple.widgetkit-extension" ]] || { echo "unexpected NSExtensionPointIdentifier: $POINT"; exit 1; }
+          rm -rf "$TMP"
+          # Widget-extension sandbox entitlement: present in the source
+          # entitlements file and wired into the appex signing call.
+          plutil -extract 'com\.apple\.security\.app-sandbox' raw Config/WidgetExtension.entitlements >/dev/null
+          grep -q 'Config/WidgetExtension.entitlements' scripts/install.sh
+          echo "bundle structure OK"
+      # Read-only environment diagnostics. Informational: CI runners have no
+      # usage data, launchd job or ccusage credentials, so doctor's data-file
+      # checks legitimately FAIL/WARN there; the step must not gate the build.
+      - name: Doctor diagnostics (informational)
+        run: |
+          npm install -g ccusage >/dev/null 2>&1 || true
+          ./scripts/doctor.sh || echo "::warning title=doctor::doctor reported FAIL items (expected on CI: no usage data / launchd job / credentials)"

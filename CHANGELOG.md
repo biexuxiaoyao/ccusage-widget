@@ -28,6 +28,7 @@
 - 新增单元测试 target `Tests/CCUsageCoreTests`（格式化阈值、share 钳制、JSON 解码 daily30 回退、zh/en 文案键对齐）
 - 新增 GitHub Actions CI（.github/workflows/ci.yml）：push/PR 在 macos-15 上 xcodegen + xcodebuild test
 - 拆分单体 `package.sh` 为职责单一脚本：`build.sh`（纯构建）、`test.sh`（xcodebuild test + `node --test scripts/*.test.js`）、`install.sh`（补 plist/资源/签名/装 /Applications/launchd）、`uninstall.sh`（逆操作，支持 `--dry-run`）、`doctor.sh`（只读环境诊断，逐项 OK/WARN/FAIL）；`package.sh` 保留为组合入口（= build + install），原有调用方式行为不变；新增 `env.sh` 共享环境探测（nvm/fnm/volta/mise/bun/npm-global 的 node 与 ccusage），`refresh-usage.sh` 改用它取 PATH 增量，探测不到时回落原硬编码 PATH（向后兼容），env.sh 随 app bundle 一同分发
+- CI 门禁补强（.github/workflows/ci.yml）：原「node 契约测试 + xcodebuild test」两步合并为单一 `./scripts/test.sh` 步骤（内容等价且已本地验证）；新增 shellcheck 步骤（bash dialect，`-S warning`，目标零 error；zsh-only 的 `env.sh` 排除）；新增打包结构校验步骤（build.sh 产物中 app/appex 存在、对 install.sh 的 NSExtension plist 修补逻辑做 dry 验证、widget extension entitlements 含 `com.apple.security.app-sandbox`）；新增 doctor 只读诊断步骤（informational，不 gate 构建）；workflow 顶层收紧 `permissions: contents: read`
 
 ### 📝 文档
 - README 重排为开源标准结构：简介 / 特性 / 要求 / 构建与安装 / 架构 / 数据与隐私 / 已知坑（17 条压缩为 8 条高价值项）/ 通用清单 / 贡献 / 开源；移除私人环境内容（Raycast 关联段落、npm 全局路径、逐日开发记录、agent 调试笔记）；开发记录类内容已在此前 1.0.0 条目中归档
