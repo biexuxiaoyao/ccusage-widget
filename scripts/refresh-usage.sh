@@ -1,7 +1,15 @@
 #!/bin/zsh
-# Pull ccusage snapshots (today / this week / this month / per-agent / last 7 days)
-# and write them atomically to the CCUsageWidget snapshot directory.
-# Consumed by the WidgetKit extension (read-only) and the status app.
+# Pull ccusage snapshots and write them atomically to the CCUsageWidget
+# snapshot directory. Consumed by the WidgetKit extension (read-only) and
+# the status app.
+#
+# Phase 4b: two CLI calls instead of six. `daily --last 31` (31 days so a
+# 31-day month is fully covered on its last day) carries today / this week /
+# this month / last 7 days / the 30-day chart series, all derived by
+# merge-usage.js --derive-from-daily30 (week = local Monday 00:00, month =
+# local 1st; both verified equal to the dedicated weekly/monthly CLI output).
+# `monthly --by-agent --last 1` stays a separate call (per-agent breakdowns
+# are not derivable from the daily export's period rows).
 #
 # Output directory selection is sandbox-aware: the launchd job and the status
 # app (and the in-widget refresh intent, which runs in the non-sandboxed app
@@ -139,25 +147,17 @@ fail() {
 # attempt=now, previous success/error preserved.
 publish_state "$OLD_SUCCESS" "$OLD_ERROR" || true
 
-"$CC" daily --json --last 1                  > "$WORK/daily-last1.json" 2>"$WORK/e1" || fail "ccusage daily --last 1: $(tail -1 "$WORK/e1")"
-"$CC" weekly --json --last 1                 > "$WORK/weekly.json"      2>"$WORK/e2" || fail "ccusage weekly --last 1: $(tail -1 "$WORK/e2")"
-"$CC" monthly --json --last 1                > "$WORK/monthly.json"     2>"$WORK/e3" || fail "ccusage monthly --last 1: $(tail -1 "$WORK/e3")"
-"$CC" monthly --json --by-agent --last 1     > "$WORK/monthly-agent.json" 2>"$WORK/e4" || fail "ccusage monthly --by-agent: $(tail -1 "$WORK/e4")"
-"$CC" daily --json --last 7                  > "$WORK/daily7.json"      2>"$WORK/e5" || fail "ccusage daily --last 7: $(tail -1 "$WORK/e5")"
-"$CC" daily --json --last 30                 > "$WORK/daily30.json"     2>"$WORK/e6" || fail "ccusage daily --last 30: $(tail -1 "$WORK/e6")"
+"$CC" daily --json --last 31                 > "$WORK/daily-range.json" 2>"$WORK/e1" || fail "ccusage daily --last 31: $(tail -1 "$WORK/e1")"
+"$CC" monthly --json --by-agent --last 1     > "$WORK/monthly-agent.json" 2>"$WORK/e2" || fail "ccusage monthly --by-agent: $(tail -1 "$WORK/e2")"
 
 SCRIPT_DIR="${0:A:h}"
 MERGE="$SCRIPT_DIR/merge-usage.js"
 [[ -f "$MERGE" ]] || MERGE="$(dirname "$0")/merge-usage.js"
 [[ -f "$MERGE" ]] || fail "merge-usage.js not found next to refresh-usage.sh"
 
-node "$MERGE" \
-  "$WORK/daily-last1.json" \
-  "$WORK/weekly.json" \
-  "$WORK/monthly.json" \
-  "$WORK/monthly-agent.json" \
-  "$WORK/daily7.json" \
-  "$WORK/daily30.json" > "$WORK/usage.json" || fail "merge-usage.js failed"
+node "$MERGE" --derive-from-daily30 \
+  "$WORK/daily-range.json" \
+  "$WORK/monthly-agent.json" > "$WORK/usage.json" || fail "merge-usage.js failed"
 
 # --- primary write: unique temp name, non-empty check, atomic rename -----
 # mktemp gives each concurrent (or stale) run its own temp file, so no run

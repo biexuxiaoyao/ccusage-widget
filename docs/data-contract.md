@@ -18,7 +18,12 @@
 
 ## usage.json
 
-由 `merge-usage.js` 生成（聚合 6 个 `ccusage` JSON 导出），Swift 侧模型为 `UsageSummary`（`Codable`）。
+由 `merge-usage.js` 生成，Swift 侧模型为 `UsageSummary`（`Codable`）。`merge-usage.js` 有两种输入模式，输出契约相同：
+
+- **派生模式（当前 `refresh-usage.sh` 使用，phase 4b）**：`node merge-usage.js --derive-from-daily30 <daily-range> <monthly-by-agent> [--now YYYY-MM-DD]`。只消费 2 个 `ccusage` 导出：`daily --json --last 31`（逐日行）与 `monthly --json --by-agent --last 1`。`today` / `week` / `month` / `daily7` / `daily30` 全部由逐日行派生：周界 = 本地周一 00:00（与 `ccusage weekly` 的 period 口径一致，已实测逐字段相等），月界 = 本地 1 日；`daily7` = `[today-6, today]` 过滤；`agents` 仍来自 `--by-agent` 导出。`--now` 为测试钩子（钉住"今天"，用于跨月/跨年边界用例）。
+- **遗留 6 输入模式（保留，`merge-usage.test.js` 覆盖）**：`merge-usage.js <daily-last1> <weekly> <monthly> <monthly-by-agent> <daily-last7> [daily-last30]`，聚合 6 个 `ccusage` JSON 导出。
+
+派生模式的降级语义与遗留模式逐节对齐：daily-range 不可读 → 全部 section 零值 + `degraded: true`；某 section 在逐日行中无匹配行（如今日无使用）→ 零值行（period 回落规则同遗留模式：today 回落本地今日、week/month 回落空字符串）+ `degraded: true`。实测等价性：并行导出下 today/week/daily7/daily30/agents 与遗留 6 输入模式逐字段相同；month 的 cost 存在 ≤1 ULP 的浮点求和顺序差（~5.7e-14，`toFixed(2)` 显示精度下不可见），tokens 精确相等。月覆盖边界：`--last 31`（而非 30）保证 31 天月份在其最后一天仍完整覆盖 1 日。
 
 | 字段 | 类型 | 可空 | 生成方 | 消费方 | 说明 |
 |------|------|------|--------|--------|------|
@@ -36,7 +41,7 @@
 | `daily7` | array of object（DailyUsage） | 否（可为空数组） | merge-usage.js（`ccusage daily --last 7`） | medium 卡 7 日迷你趋势 | 按 `date` 升序 |
 | `daily7[].date` | string（`YYYY-MM-DD`） | 否 | 上游 `period`，缺失为空字符串 | 图表/表排序键 | |
 | `daily7[].cost` / `daily7[].tokens` | number / integer | 否 | 同 today 规则 | 图表 | |
-| `daily30` | array of DailyUsage | **是**（可缺省） | merge-usage.js（仅当 `--last 30` 导出文件存在时写入） | 明细窗 30 天趋势图与逐日表（缺省时回退 `daily7`） | Swift 侧为 `Optional`，缺省时旧快照仍可解码 |
+| `daily30` | array of DailyUsage | **是**（可缺省） | merge-usage.js（派生模式：`daily --last 31` 可读时写入，**最多 31 条**；遗留模式：仅当 `--last 30` 导出文件存在时写入） | 明细窗 30 天趋势图与逐日表（缺省时回退 `daily7`） | Swift 侧为 `Optional`，缺省时旧快照仍可解码；派生模式多出的第 31 条用于保证 31 天月份的月界覆盖，图表按数组实际长度渲染 |
 | `degraded` | boolean | **是**（仅降级时写入 `true`） | merge-usage.js（任一输入缺失/不可解析/period 不符时） | 目前**无 Swift 消费方**：`UsageSummary` 未声明该字段，`Codable` 忽略多余键（契约注释即此意图：加键不破坏旧解码） | 语义 = "快照存在但部分内容是降级零值，非全量真实数据" |
 
 `UsageSummary` 解码失败（如手改坏文件）时 `UsageStore.loadWithReason()` 返回 `(nil, reason)`：卡片渲染 "no data" 占位（localized key `no.data`），状态窗显示失败原因。

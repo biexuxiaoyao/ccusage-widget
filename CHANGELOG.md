@@ -7,6 +7,9 @@
 
 ## [未发布]
 
+### ⚡ 性能
+- 刷新脚本 CLI 调用数 6 → 2：`refresh-usage.sh` 改为单次 `ccusage daily --json --last 31` + `monthly --json --by-agent --last 1`，today/week/month/daily7/daily30 由 `merge-usage.js --derive-from-daily30` 从逐日行派生（周界=本地周一 00:00、月界=本地 1 日，与专用 weekly/monthly CLI 输出实测逐字段相等；month cost 存在 ≤1 ULP 浮点求和顺序差，显示精度下不可见）。单轮刷新 ~8s → ~3.4s，launchd 600s 周期下 CPU 占用约降 60%。`--last 31` 保证 31 天月份最后一天仍完整覆盖月界；`daily30` 字段最多 31 条（图表按实际长度渲染）。新增 `scripts/merge-usage.derive.test.js` 12 例（含跨月/跨年/月未/周一起始/降级边界）；遗留 6 输入模式与其 8 例测试不变
+
 ### ✨ 新功能
 - 隐私模式（金额打码）：状态窗新增"隐私模式"复选框，开启后卡片（small/medium）、状态窗与明细窗的所有金额显示为固定 "••••" 遮罩（`UsageFormat.maskedMoney`，不泄露位数），tokens 数字保留；设置持久化在同目录 `settings.json`（`SettingsStore`，宿主 app 双写真实目录+容器镜像，坏 JSON/缺失回落默认值），切换后 `WidgetReloader.reloadAll()` 促使卡片立即重载；中英双语 keys（`settings.privacy` / `privacy.masked`），新增 `PrivacyModeTests` 6 例
 - 数据新鲜度分级显示（fresh / stale / expired）：以 usage.json 的 `generatedAt` 计算年龄（≤15min 无提示；15–60min 显示"数据来自 N 前"；>60min 或上次刷新报错显示过期警告），阈值常量收敛在 `UsageFormat.freshnessStaleAfter/freshnessExpiredAfter`；卡片（small/medium）与状态窗、明细窗均显示，中英双语 keys（`freshness.stale` / `freshness.expired` / `freshness.expired.error`）

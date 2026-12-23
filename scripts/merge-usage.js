@@ -12,6 +12,139 @@
 //   extra key, so existing snapshots stay decodable).
 const fs = require('fs');
 
+// --- derive mode (phase 4b): weekly/monthly/today/daily7 derived from one
+// `ccusage daily --last 31` export instead of four separate CLI calls.
+// Usage: merge-usage.js --derive-from-daily30 <daily-range> <monthly-by-agent> [--now YYYY-MM-DD]
+// The legacy 6-input mode below is untouched; `--now` is a test hook that
+// pins "today" to a local calendar date (boundary tests for month/year edges).
+const CLI_ARGS = process.argv.slice(2);
+if (CLI_ARGS[0] === '--derive-from-daily30') {
+  const daily30Path = CLI_ARGS[1];
+  const agentPath = CLI_ARGS[2];
+  const nowIdx = CLI_ARGS.indexOf('--now');
+  const nowArg = nowIdx !== -1 ? CLI_ARGS[nowIdx + 1] : null;
+  if (!daily30Path || !agentPath) {
+    console.error('usage: merge-usage.js --derive-from-daily30 <daily-range> <monthly-by-agent> [--now YYYY-MM-DD]');
+    process.exit(2);
+  }
+  runDeriveFromDaily30(daily30Path, agentPath, nowArg);
+  process.exit(0);
+}
+
+function runDeriveFromDaily30(daily30Path, agentPath, nowArg) {
+  let degraded = false;
+  const degrade = (why) => {
+    degraded = true;
+    console.error(`warn: ${why}`);
+  };
+  const num = (v) => (typeof v === 'number' && Number.isFinite(v) ? v : 0);
+  const pad = (n) => String(n).padStart(2, '0');
+  const localISO = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+
+  // Pin "now" when --now is given (local calendar date, midnight-local).
+  let now = new Date();
+  if (nowArg) {
+    const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(nowArg));
+    if (!m) {
+      console.error(`warn: --now "${nowArg}" not YYYY-MM-DD, using current date`);
+    } else {
+      now = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+    }
+  }
+  const todayISO = localISO(now);
+
+  // Read the single daily-range export. Unreadable/malformed => zero rows
+  // everywhere and degraded (mirrors the legacy per-section degradation).
+  let dailyRows = null;
+  try {
+    const j = JSON.parse(fs.readFileSync(daily30Path, 'utf8'));
+    dailyRows = ((j && j.daily) || [])
+      .map((r) => ({ date: String(r.period ?? ''), cost: num(r.totalCost), tokens: Math.round(num(r.totalTokens)) }))
+      .filter((r) => /^\d{4}-\d{2}-\d{2}$/.test(r.date))
+      .sort((a, b) => a.date.localeCompare(b.date));
+  } catch (e) {
+    degrade(`daily-range: unreadable input (${e.message.split('\n')[0]})`);
+  }
+  const rows = dailyRows || [];
+
+  // Local week starts Monday (matches `ccusage weekly` period, verified).
+  const dow = (now.getDay() + 6) % 7; // 0 = Monday
+  const monday = new Date(now.getFullYear(), now.getMonth(), now.getDate() - dow);
+  const mondayISO = localISO(monday);
+  const monthStartISO = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-01`;
+  const week7ago = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 6);
+  const week7agoISO = localISO(week7ago);
+
+  // Period section from a date-range sum. Empty range => zero row with the
+  // legacy fallback period ('' for week/month, todayISO for today) + degraded,
+  // exactly mirroring the legacy mode's empty-input behaviour.
+  const sumRange = (fromISO, toISO) => {
+    const sel = rows.filter((r) => r.date >= fromISO && r.date <= toISO);
+    return {
+      count: sel.length,
+      cost: sel.reduce((s, r) => s + r.cost, 0),
+      tokens: sel.reduce((s, r) => s + r.tokens, 0),
+    };
+  };
+
+  const todaySum = sumRange(todayISO, todayISO);
+  const today = todaySum.count > 0
+    ? { period: todayISO, cost: todaySum.cost, tokens: todaySum.tokens }
+    : (degrade('today: no row in daily-range'), { period: todayISO, cost: 0, tokens: 0 });
+
+  const weekSum = sumRange(mondayISO, todayISO);
+  const week = weekSum.count > 0
+    ? { period: mondayISO, cost: weekSum.cost, tokens: weekSum.tokens }
+    : (degrade('week: no rows in daily-range'), { period: '', cost: 0, tokens: 0 });
+
+  const monthSum = sumRange(monthStartISO, todayISO);
+  const month = monthSum.count > 0
+    ? { period: monthStartISO.slice(0, 7), cost: monthSum.cost, tokens: monthSum.tokens }
+    : (degrade('month: no rows in daily-range'), { period: '', cost: 0, tokens: 0 });
+
+  // Agents: same extraction/sorting as the legacy mode (duplicated here so
+  // the legacy code path stays byte-identical).
+  let agentJson = {};
+  try {
+    agentJson = JSON.parse(fs.readFileSync(agentPath, 'utf8'));
+  } catch (e) {
+    degrade(`monthly-by-agent: unreadable input (${e.message.split('\n')[0]})`);
+  }
+  const agentRow = (agentJson.monthly || [])[0];
+  const agents = (agentRow && agentRow.agents ? agentRow.agents : [])
+    .map((a) => {
+      let cost = num(a.totalCost);
+      let tokens = Math.round(num(a.totalTokens));
+      if (!cost && Array.isArray(a.modelBreakdowns)) {
+        cost = a.modelBreakdowns.reduce((s, m) => s + num(m.cost), 0);
+        tokens = a.modelBreakdowns.reduce(
+          (s, m) => s + Math.round(num(m.inputTokens) + num(m.outputTokens) + num(m.cacheReadTokens) + num(m.cacheCreationTokens)),
+          0
+        );
+      }
+      return { name: String(a.agent ?? 'unknown'), cost, tokens };
+    })
+    .sort((a, b) => b.cost - a.cost);
+
+  const daily7 = rows.filter((r) => r.date >= week7agoISO && r.date <= todayISO);
+
+  const out = {
+    generatedAt: new Date().toISOString(),
+    today,
+    week,
+    month,
+    agents,
+    daily7,
+  };
+  // daily30 passthrough (up to 31 entries with --last 31): only when the
+  // export was readable, so Swift's daily30 ?? daily7 fallback still works
+  // on a broken export (same contract as the legacy optional key).
+  if (dailyRows) out.daily30 = rows;
+  if (degraded) out.degraded = true;
+
+  process.stdout.write(JSON.stringify(out) + '\n');
+}
+
 const [dailyLast1Path, weeklyPath, monthlyPath, monthlyAgentPath, daily7Path, daily30Path] = process.argv.slice(2);
 if (!dailyLast1Path || !weeklyPath || !monthlyPath || !monthlyAgentPath || !daily7Path) {
   console.error('usage: merge-usage.js <daily-last1> <weekly> <monthly> <monthly-by-agent> <daily-last7> [daily-last30]');
