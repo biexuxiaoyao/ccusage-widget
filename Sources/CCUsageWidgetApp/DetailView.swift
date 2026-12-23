@@ -104,7 +104,7 @@ struct DetailView: View {
                 .monospacedDigit()
                 .lineLimit(1)
                 .minimumScaleFactor(0.7)
-            Text(UsageFormat.tokens(period.tokens) + " " + localized("unit.tok"))
+            Text(UsageFormat.tokensWithUnit(period.tokens))
                 .font(.caption2)
                 .foregroundStyle(.tertiary)
                 .monospacedDigit()
@@ -191,11 +191,11 @@ struct DetailView: View {
                                 .fill(Color.primary.opacity(0.08))
                             Capsule()
                                 .fill(Color.accentColor)
-                                .frame(width: max(3, geo.size.width * share(agent.cost, total)))
+                                .frame(width: max(3, geo.size.width * UsageFormat.share(agent.cost, total)))
                         }
                     }
                     .frame(height: 4)
-                    Text(UsageFormat.tokens(agent.tokens) + " " + localized("unit.tok"))
+                    Text(UsageFormat.tokensWithUnit(agent.tokens))
                         .font(.caption2)
                         .foregroundStyle(.tertiary)
                         .monospacedDigit()
@@ -207,11 +207,6 @@ struct DetailView: View {
                     .foregroundStyle(.secondary)
             }
         }
-    }
-
-    private func share(_ value: Double, _ total: Double) -> Double {
-        guard total > 0 else { return 0 }
-        return min(1, value / total)
     }
 
     private func percent(_ value: Double, _ total: Double) -> String {
@@ -240,7 +235,7 @@ struct DetailView: View {
                             Text(UsageFormat.money(day.cost))
                                 .font(.callout.weight(.medium))
                                 .monospacedDigit()
-                            Text(UsageFormat.tokens(day.tokens) + " " + localized("unit.tok"))
+                            Text(UsageFormat.tokensWithUnit(day.tokens))
                                 .font(.caption)
                                 .foregroundStyle(.secondary)
                                 .monospacedDigit()
@@ -254,7 +249,8 @@ struct DetailView: View {
     }
 
     private func reload() {
-        summary = UsageStore.load()
-        failure = UsageStore.loadFailureReason()
+        let (loaded, reason) = UsageStore.loadWithReason()
+        summary = loaded
+        failure = reason
     }
 }

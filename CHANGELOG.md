@@ -7,7 +7,13 @@
 
 ## [未发布]
 
-暂无未发布变更。
+### ♻️ 重构
+- 刷新脚本执行与 timeline 重载收敛进 CCUsageCore：新增 `UsageRefreshRunner`（单一 spawn + 看门狗实现）、`WidgetReloader.reloadAll()`、`WidgetKind` 常量；Intent 与状态窗不再各写一份 Process/Pipe 代码
+- `UsageStore.loadWithReason()` 单次读解码同时返回快照与失败原因；`UsageFormat.tokensWithUnit()` / `share()` 消除 7 处拼接与 2 份重复实现；`shortDate` 的 DateFormatter/Calendar 改为静态缓存
+- 状态窗三行 Grid 与 medium 卡三行 metric 改为数据驱动循环；卡片头部行（品牌+刷新钮）抽为共享 `headerRow`
+
+### 🐛 Bug 修复
+- 状态窗 agent 行单位文案改用本地化键 `unit.tok`（原硬编码 `" tok"`，违反全文案走 localized() 的约定）
 
 ## [1.0.0] - 2026-12-24
 

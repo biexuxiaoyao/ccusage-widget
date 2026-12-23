@@ -34,12 +34,12 @@ struct UsageTimelineProvider: TimelineProvider {
     }
 
     private func entry() -> UsageEntry {
-        let summary = UsageStore.load()
+        let (summary, reason) = UsageStore.loadWithReason()
         os_log("entry() load=%{public}@ failure=%{public}@",
                log: wlog, type: .default,
                summary != nil ? "ok" : "nil",
-               UsageStore.loadFailureReason() ?? "-")
-        return UsageEntry(date: Date(), summary: summary, failure: summary == nil ? UsageStore.loadFailureReason() : nil)
+               reason ?? "-")
+        return UsageEntry(date: Date(), summary: summary, failure: reason)
     }
 }
 
@@ -141,11 +141,7 @@ struct UsageWidgetView: View {
     @ViewBuilder
     private func smallBody(_ s: UsageSummary) -> some View {
         VStack(alignment: .leading, spacing: 6) {
-            HStack(alignment: .top) {
-                sectionHeader
-                Spacer(minLength: 4)
-                refreshButton
-            }
+            headerRow
             Text(UsageFormat.money(s.month.cost))
                 .font(.system(size: 30, weight: .bold, design: .rounded))
                 .monospacedDigit()
@@ -168,17 +164,12 @@ struct UsageWidgetView: View {
     private func mediumBody(_ s: UsageSummary) -> some View {
         HStack(alignment: .top, spacing: 14) {
             VStack(alignment: .leading, spacing: 0) {
-                HStack(alignment: .top) {
-                    sectionHeader
-                    Spacer(minLength: 4)
-                    refreshButton
-                }
+                headerRow
                 VStack(alignment: .leading, spacing: 0) {
-                    metricRow(label: localized("period.month"), cost: s.month.cost, tokens: s.month.tokens, hero: true)
-                    WidgetHairline().padding(.vertical, 6)
-                    metricRow(label: localized("period.week"), cost: s.week.cost, tokens: s.week.tokens, hero: false)
-                    WidgetHairline().padding(.vertical, 6)
-                    metricRow(label: localized("period.today"), cost: s.today.cost, tokens: s.today.tokens, hero: false)
+                    ForEach(Array(periodRows(s).enumerated()), id: \.offset) { index, row in
+                        if index > 0 { WidgetHairline().padding(.vertical, 6) }
+                        metricRow(label: row.0, cost: row.1.cost, tokens: row.1.tokens, hero: row.2)
+                    }
                 }
                 .padding(.top, 8)
             }
@@ -195,11 +186,27 @@ struct UsageWidgetView: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
     }
 
+    /// "ccusage · 2026-12" label plus the refresh action, shared by both sizes.
+    private var headerRow: some View {
+        HStack(alignment: .top) {
+            sectionHeader
+            Spacer(minLength: 4)
+            refreshButton
+        }
+    }
+
+    /// The three period rows of the medium card, in display order.
+    private func periodRows(_ s: UsageSummary) -> [(String, UsagePeriod, Bool)] {
+        [(localized("period.month"), s.month, true),
+         (localized("period.week"), s.week, false),
+         (localized("period.today"), s.today, false)]
+    }
+
     @ViewBuilder
     private func agentPanel(_ s: UsageSummary) -> some View {
         VStack(alignment: .leading, spacing: 7) {
             ForEach(Array(s.agents.prefix(4).enumerated()), id: \.offset) { _, agent in
-                agentRow(agent, total: s.agents.first?.cost ?? agent.cost)
+                agentRow(agent, top: s.agents.first?.cost ?? agent.cost)
             }
             if s.agents.isEmpty {
                 Text("—")
@@ -235,7 +242,7 @@ struct UsageWidgetView: View {
                     .fixedSize()
                     .widgetAccentable()
             }
-            Text(UsageFormat.tokens(tokens) + " " + localized("unit.tok"))
+            Text(UsageFormat.tokensWithUnit(tokens))
                 .font(.caption2)
                 .foregroundStyle(.tertiary)
                 .monospacedDigit()
@@ -246,7 +253,7 @@ struct UsageWidgetView: View {
     /// Screen-Time-style proportional share bar: name + tabular cost over a
     /// hairline track filled in the system accent, width ∝ share of the top agent.
     @ViewBuilder
-    private func agentRow(_ agent: AgentUsage, total: Double) -> some View {
+    private func agentRow(_ agent: AgentUsage, top: Double) -> some View {
         VStack(alignment: .leading, spacing: 3) {
             HStack(spacing: 8) {
                 Text(agent.name)
@@ -266,16 +273,11 @@ struct UsageWidgetView: View {
                         .frame(height: WidgetMetrics.barHeight)
                     Capsule()
                         .fill(Color.accentColor)
-                        .frame(width: max(WidgetMetrics.barHeight, geo.size.width * share(agent.cost, total)), height: WidgetMetrics.barHeight)
+                        .frame(width: max(WidgetMetrics.barHeight, geo.size.width * UsageFormat.share(agent.cost, top)), height: WidgetMetrics.barHeight)
                 }
             }
             .frame(height: WidgetMetrics.barHeight)
         }
-    }
-
-    private func share(_ value: Double, _ total: Double) -> Double {
-        guard total > 0 else { return 0 }
-        return min(1, value / total)
     }
 }
 
@@ -288,7 +290,7 @@ private extension UsageEntry {
 
 struct CCUsageSmallWidget: Widget {
     var body: some WidgetConfiguration {
-        StaticConfiguration(kind: "CCUsageSmall", provider: UsageTimelineProvider()) { entry in
+        StaticConfiguration(kind: WidgetKind.small, provider: UsageTimelineProvider()) { entry in
             UsageWidgetView(entry: entry, family: .systemSmall)
         }
         .configurationDisplayName(Text("widget.name"))
@@ -299,7 +301,7 @@ struct CCUsageSmallWidget: Widget {
 
 struct CCUsageMediumWidget: Widget {
     var body: some WidgetConfiguration {
-        StaticConfiguration(kind: "CCUsageMedium", provider: UsageTimelineProvider()) { entry in
+        StaticConfiguration(kind: WidgetKind.medium, provider: UsageTimelineProvider()) { entry in
             UsageWidgetView(entry: entry, family: .systemMedium)
         }
         .configurationDisplayName(Text("widget.name.detail"))

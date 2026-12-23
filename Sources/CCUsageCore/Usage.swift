@@ -53,25 +53,29 @@ public enum UsageStore {
         directory.appendingPathComponent("usage.json", isDirectory: false)
     }
 
+    /// Single read/decode pass returning both the snapshot and, when it is
+    /// missing, the human-readable reason for the status app UI.
+    public static func loadWithReason() -> (summary: UsageSummary?, reason: String?) {
+        guard FileManager.default.fileExists(atPath: fileURL.path) else {
+            return (nil, "usage.json missing — launchd refresh job has not run yet.")
+        }
+        guard let data = try? Data(contentsOf: fileURL) else {
+            return (nil, "usage.json unreadable: \(fileURL.path)")
+        }
+        do {
+            return (try JSONDecoder().decode(UsageSummary.self, from: data), nil)
+        } catch {
+            return (nil, "usage.json decode error: \(error.localizedDescription)")
+        }
+    }
+
     public static func load() -> UsageSummary? {
-        guard let data = try? Data(contentsOf: fileURL) else { return nil }
-        return try? JSONDecoder().decode(UsageSummary.self, from: data)
+        loadWithReason().summary
     }
 
     /// Human-readable reason the load failed, for the status app UI.
     public static func loadFailureReason() -> String? {
-        if !FileManager.default.fileExists(atPath: fileURL.path) {
-            return "usage.json missing — launchd refresh job has not run yet."
-        }
-        guard let data = try? Data(contentsOf: fileURL) else {
-            return "usage.json unreadable: \(fileURL.path)"
-        }
-        do {
-            _ = try JSONDecoder().decode(UsageSummary.self, from: data)
-            return nil
-        } catch {
-            return "usage.json decode error: \(error.localizedDescription)"
-        }
+        loadWithReason().reason
     }
 }
 
@@ -83,11 +87,22 @@ public enum UsageFormat {
     /// 1234567890 -> "1.23B", 456789 -> "457K", 1234 -> "1.2K"
     public static func tokens(_ value: Int64) -> String {
         let v = Double(value)
-        let abs = Swift.abs(v)
-        if abs >= 1_000_000_000 { return String(format: "%.2fB", v / 1_000_000_000) }
-        if abs >= 1_000_000 { return String(format: "%.1fM", v / 1_000_000) }
-        if abs >= 1_000 { return String(format: "%.1fK", v / 1_000) }
+        let magnitude = Swift.abs(v)
+        if magnitude >= 1_000_000_000 { return String(format: "%.2fB", v / 1_000_000_000) }
+        if magnitude >= 1_000_000 { return String(format: "%.1fM", v / 1_000_000) }
+        if magnitude >= 1_000 { return String(format: "%.1fK", v / 1_000) }
         return String(value)
+    }
+
+    /// Tokens with the localized unit suffix, e.g. "1.23B tok".
+    public static func tokensWithUnit(_ value: Int64) -> String {
+        tokens(value) + " " + localized("unit.tok")
+    }
+
+    /// Share of `total` clamped to [0, 1]; 0 when total is non-positive.
+    public static func share(_ value: Double, _ total: Double) -> Double {
+        guard total > 0 else { return 0 }
+        return min(1, value / total)
     }
 
     /// "2026-12-23" -> "Dec 23"
@@ -98,12 +113,18 @@ public enum UsageFormat {
         components.year = 2000
         components.month = month
         components.day = Int(parts[2]) ?? 1
-        let date = Calendar(identifier: .gregorian).date(from: components) ?? Date()
-        let formatter = DateFormatter()
-        formatter.locale = .current
-        formatter.dateFormat = "MMM d"
+        let date = shortDateCalendar.date(from: components) ?? Date()
         return formatter.string(from: date)
     }
+
+    private static let shortDateCalendar = Calendar(identifier: .gregorian)
+
+    private static let formatter: DateFormatter = {
+        let f = DateFormatter()
+        f.locale = .current
+        f.dateFormat = "MMM d"
+        return f
+    }()
 
     private static let isoDateFormatter: DateFormatter = {
         let f = DateFormatter()

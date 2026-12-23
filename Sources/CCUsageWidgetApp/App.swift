@@ -88,21 +88,18 @@ struct StatusView: View {
                 Text(String(format: localized("app.generated"), summary.generatedAt))
                     .font(.caption)
                     .foregroundStyle(.secondary)
+                let rows: [(String, UsagePeriod)] = [
+                    (localized("period.month"), summary.month),
+                    (localized("period.week"), summary.week),
+                    (localized("period.today"), summary.today),
+                ]
                 Grid(alignment: .leading, horizontalSpacing: 12, verticalSpacing: 6) {
-                    GridRow {
-                        Text(localized("period.month")).foregroundStyle(.secondary)
-                        Text(UsageFormat.money(summary.month.cost)).bold()
-                        Text(UsageFormat.tokens(summary.month.tokens) + " " + localized("unit.tok"))
-                    }
-                    GridRow {
-                        Text(localized("period.week")).foregroundStyle(.secondary)
-                        Text(UsageFormat.money(summary.week.cost)).bold()
-                        Text(UsageFormat.tokens(summary.week.tokens) + " " + localized("unit.tok"))
-                    }
-                    GridRow {
-                        Text(localized("period.today")).foregroundStyle(.secondary)
-                        Text(UsageFormat.money(summary.today.cost)).bold()
-                        Text(UsageFormat.tokens(summary.today.tokens) + " " + localized("unit.tok"))
+                    ForEach(rows, id: \.0) { key, period in
+                        GridRow {
+                            Text(localized(key)).foregroundStyle(.secondary)
+                            Text(UsageFormat.money(period.cost)).bold()
+                            Text(UsageFormat.tokensWithUnit(period.tokens))
+                        }
                     }
                 }
                 if !summary.agents.isEmpty {
@@ -115,7 +112,7 @@ struct StatusView: View {
                             Text(agent.name)
                             Spacer()
                             Text(UsageFormat.money(agent.cost))
-                            Text(UsageFormat.tokens(agent.tokens) + " tok")
+                            Text(UsageFormat.tokensWithUnit(agent.tokens))
                                 .foregroundStyle(.secondary)
                         }
                         .font(.callout)
@@ -155,7 +152,8 @@ struct StatusView: View {
     }
 
     private func reload() {
-        summary = UsageStore.load()
-        failure = UsageStore.loadFailureReason()
+        let (loaded, reason) = UsageStore.loadWithReason()
+        summary = loaded
+        failure = reason
     }
 }

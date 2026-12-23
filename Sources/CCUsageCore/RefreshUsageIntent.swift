@@ -26,58 +26,11 @@ public struct RefreshUsageIntent: AppIntent {
     public init() {}
 
     public func perform() async throws -> some IntentResult {
-        _ = try await Self.runRefreshScript()
-        WidgetCenter.shared.reloadTimelines(ofKind: "CCUsageSmall")
-        WidgetCenter.shared.reloadTimelines(ofKind: "CCUsageMedium")
-        return .result()
-    }
-
-    // MARK: - Script plumbing
-
-    /// Locate refresh-usage.sh: the copy bundled in whichever process runs the
-    /// intent first, then the installed app's copy as a stable fallback.
-    static func scriptURL() -> URL? {
-        var candidates: [String] = []
-        if let resourcePath = Bundle.main.resourcePath {
-            candidates.append(resourcePath + "/refresh-usage.sh")
-        }
-        candidates.append("/Applications/CCUsageWidget.app/Contents/Resources/refresh-usage.sh")
-        for path in candidates where FileManager.default.isExecutableFile(atPath: path) {
-            return URL(fileURLWithPath: path)
-        }
-        return nil
-    }
-
-    /// Run the refresh script synchronously with a 120 s watchdog and return
-    /// its combined output plus exit status.
-    static func runRefreshScript() async throws -> String {
-        guard let script = scriptURL() else {
+        guard let script = UsageRefreshRunner.scriptURL() else {
             throw CocoaError(.fileNoSuchFile)
         }
-        return try await withCheckedThrowingContinuation { continuation in
-            DispatchQueue.global(qos: .userInitiated).async {
-                let process = Process()
-                process.executableURL = URL(fileURLWithPath: "/bin/zsh")
-                process.arguments = [script.path]
-                let pipe = Pipe()
-                process.standardOutput = pipe
-                process.standardError = pipe
-                do {
-                    try process.run()
-                    let deadline = Date().addingTimeInterval(120)
-                    while process.isRunning && Date() < deadline {
-                        usleep(200_000)
-                    }
-                    if process.isRunning { process.terminate() }
-                    process.waitUntilExit()
-                    let data = pipe.fileHandleForReading.readDataToEndOfFile()
-                    let output = String(data: data, encoding: .utf8)?
-                        .trimmingCharacters(in: .newlines) ?? ""
-                    continuation.resume(returning: "exit \(process.terminationStatus)\n\(output)")
-                } catch {
-                    continuation.resume(throwing: error)
-                }
-            }
-        }
+        _ = try await UsageRefreshRunner.run(script: script)
+        WidgetReloader.reloadAll()
+        return .result()
     }
 }
