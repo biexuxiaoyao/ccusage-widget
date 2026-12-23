@@ -14,6 +14,7 @@
 
 ### 🐛 Bug 修复
 - 状态窗 agent 行单位文案改用本地化键 `unit.tok`（原硬编码 `" tok"`，违反全文案走 localized() 的约定）
+- `merge-usage.js` 数据契约硬化：周期行不再盲取 `rows[0]`——today 校验本地日期、week/month 校验周期格式，不符或空输入降级为零值快照并标记 `degraded: true`（不再整体抛错让卡片停留在旧数据）；新增 `scripts/merge-usage.test.js` 契约测试（8 例，`node --test`）
 
 ### 🔧 构建/工具
 - 新增单元测试 target `Tests/CCUsageCoreTests`（格式化阈值、share 钳制、JSON 解码 daily30 回退、zh/en 文案键对齐）
