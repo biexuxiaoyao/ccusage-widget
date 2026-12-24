@@ -18,6 +18,7 @@
 
 /* Data freshness notices */
 "freshness.stale" = "data from %@";
+"freshness.stale.short" = "%d min ago";
 "freshness.expired" = "data may be outdated";
 "freshness.expired.error" = "last refresh failed";
 

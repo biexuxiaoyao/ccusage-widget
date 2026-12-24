@@ -5,6 +5,11 @@
 
 版本号遵循 [Semantic Versioning 2.0.0](https://semver.org/lang/zh-CN/)（MAJOR.MINOR.PATCH）。变更分类：✨ 新功能 · 🐛 修复 · 💥 破坏性变更 · 📝 文档 · 🔧 构建/工具。
 
+## [未发布]
+
+### 🐛 修复
+- medium/small 卡片 stale 档溢出裁切：freshness 提示由卡片底部独立行改为**标题行内联**（刷新圆盘左侧单行小字，`lineLimit(1)` + 尾部截断）。此前 macOS medium 表面高度固定（≈173pt），stale 档底部 freshness 行使内容越限 ≈16pt，标题行/按工具标签/刷新圆盘顶部与 freshness 行底部均被裁切；内联化后卡片不再因新鲜度提示 overflow。新增短格式键 `freshness.stale.short`（zh "%d 分钟前" / en "%d min ago"，`%d` 为距 `generatedAt` 的整分钟数）；旧键 `freshness.stale` 保留（状态窗仍在消费）。expired 档警告同步并入标题行（单行、尾部截断），卡片语义文案与行组/面板/刷新圆盘布局尺寸不变
+
 ## [1.2.0] - 2026-12-24
 
 ### 🔧 构建/工具

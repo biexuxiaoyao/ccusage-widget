@@ -176,7 +176,6 @@ struct UsageWidgetView: View {
                     .foregroundStyle(.tertiary)
                     .monospacedDigit()
             }
-            freshnessNotice(s)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
     }
@@ -205,27 +204,32 @@ struct UsageWidgetView: View {
                         .frame(width: 132)
                 }
             }
-            freshnessNotice(s)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
     }
 
-    /// Freshness banner: fresh → nothing; stale → "data from N ago";
-    /// expired (age or lastError) → warning line. Semantic styles only —
+    /// Inline freshness indicator for the title row: fresh → nothing;
+    /// stale → short "N min ago" caption; expired (age or lastError) →
+    /// single-line orange warning. It used to be a bottom banner row that
+    /// added ~16pt on stale/expired and got clipped by the fixed medium
+    /// surface height; keeping it inside the title row (one line, tail
+    /// truncation) means the card can never overflow. Semantic styles only —
     /// no Material on widget surfaces (AGENTS.md convention).
     @ViewBuilder
-    private func freshnessNotice(_ s: UsageSummary) -> some View {
-        let grade = UsageFormat.freshness(generatedAt: s.generatedAt,
+    private var inlineFreshness: some View {
+        let grade = UsageFormat.freshness(generatedAt: entry.summary?.generatedAt,
                                           lastError: entry.refreshState?.lastError,
                                           now: entry.date)
         switch grade {
         case .fresh:
             EmptyView()
         case .stale:
-            Text(String(format: localized("freshness.stale"),
-                        UsageFormat.relativeAge(of: s.generatedAt, now: entry.date)))
-                .font(.caption2)
+            Text(String(format: localized("freshness.stale.short"),
+                        staleAgeMinutes(entry.summary?.generatedAt)))
+                .font(.caption)
                 .foregroundStyle(.secondary)
+                .lineLimit(1)
+                .truncationMode(.tail)
         case .expired:
             let hasError = !(entry.refreshState?.lastError ?? "").isEmpty
             HStack(spacing: 3) {
@@ -233,16 +237,37 @@ struct UsageWidgetView: View {
                     .font(.system(size: 9, weight: .semibold))
                 Text(localized(hasError ? "freshness.expired.error" : "freshness.expired"))
                     .lineLimit(1)
+                    .truncationMode(.tail)
             }
             .font(.caption2)
             .foregroundStyle(.orange)
         }
     }
 
-    /// "ccusage · 2026-12" label plus the refresh action, shared by both sizes.
+    /// Whole minutes since `generatedAt` (ISO-8601, with or without
+    /// fractional seconds — same tolerance as UsageFormat's parser) for the
+    /// short "%d min ago" inline label. Clamped to ≥ 1; only reachable in
+    /// the stale band (15–60 min), so 0 is a defensive fallback.
+    private func staleAgeMinutes(_ iso: String?) -> Int {
+        guard let iso, !iso.isEmpty else { return 0 }
+        for withFractional in [true, false] {
+            let formatter = ISO8601DateFormatter()
+            formatter.formatOptions = withFractional
+                ? [.withInternetDateTime, .withFractionalSeconds]
+                : [.withInternetDateTime]
+            if let generated = formatter.date(from: iso) {
+                return max(1, Int(entry.date.timeIntervalSince(generated) / 60))
+            }
+        }
+        return 0
+    }
+
+    /// "ccusage · 2026-12" label, inline freshness (stale/expired only),
+    /// plus the refresh action — shared by both sizes.
     private var headerRow: some View {
         HStack(alignment: .top) {
             sectionHeader
+            inlineFreshness
             Spacer(minLength: 4)
             refreshButton
         }
@@ -278,10 +303,15 @@ struct UsageWidgetView: View {
     }
 
     /// "ccusage · 2026-12" — brand + period stays verbatim, secondary style.
+    /// Single line: with the inline stale label competing for title-row
+    /// width, an unbounded header would wrap to two lines on the small
+    /// card and eat the row height the inline fix is meant to save.
     private var sectionHeader: some View {
         Text(verbatim: "ccusage · \(entry.monthPeriod)")
             .font(.caption2)
             .foregroundStyle(.secondary)
+            .lineLimit(1)
+            .truncationMode(.tail)
     }
 
     @ViewBuilder
