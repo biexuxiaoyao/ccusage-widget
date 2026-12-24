@@ -35,6 +35,7 @@
 - 新增 GitHub Actions CI（.github/workflows/ci.yml）：push/PR 在 macos-15 上 xcodegen + xcodebuild test
 - 拆分单体 `package.sh` 为职责单一脚本：`build.sh`（纯构建）、`test.sh`（xcodebuild test + `node --test scripts/*.test.js`）、`install.sh`（补 plist/资源/签名/装 /Applications/launchd）、`uninstall.sh`（逆操作，支持 `--dry-run`）、`doctor.sh`（只读环境诊断，逐项 OK/WARN/FAIL）；`package.sh` 保留为组合入口（= build + install），原有调用方式行为不变；新增 `env.sh` 共享环境探测（nvm/fnm/volta/mise/bun/npm-global 的 node 与 ccusage），`refresh-usage.sh` 改用它取 PATH 增量，探测不到时回落原硬编码 PATH（向后兼容），env.sh 随 app bundle 一同分发
 - CI 门禁补强（.github/workflows/ci.yml）：原「node 契约测试 + xcodebuild test」两步合并为单一 `./scripts/test.sh` 步骤（内容等价且已本地验证）；新增 shellcheck 步骤（bash dialect，`-S warning`，目标零 error；zsh-only 的 `env.sh` 排除）；新增打包结构校验步骤（build.sh 产物中 app/appex 存在、对 install.sh 的 NSExtension plist 修补逻辑做 dry 验证、widget extension entitlements 含 `com.apple.security.app-sandbox`）；新增 doctor 只读诊断步骤（informational，不 gate 构建）；workflow 顶层收紧 `permissions: contents: read`
+- 新增 `scripts/make-dmg.sh`：将 Release 产物打包为拖拽安装 DMG——`build/CCUsageWidget-<版本>-macOS.dmg`（UDZO，内含 /Applications 符号链接）+ 同名 `.sha256`（`shasum -a 256`，与 Release zip 资产同口径），命名对齐现有 `CCUsageWidget-1.0.1-macOS.zip`；版本号读自 app Info.plist 的 `CFBundleShortVersionString`（缺失即报错），`project.yml` 相应为宿主 app 补 `MARKETING_VERSION: "1.0.1"`（GENERATE_INFOPLIST_FILE 此前不产出该键；发版 bump tag 时需同步改这里）；不重签名（沿用 install.sh 的 ad-hoc 产物）；独立脚本，`package.sh` 的 build+install 组合语义不变
 
 ### 📝 文档
 - README / README.en.md「安装」节新增 Homebrew 安装方式（`brew install --cask biexuxiaoyao/tap/ccusage-widget`，Homebrew tap 分发通道），源码路径标注为贡献者路径

@@ -60,6 +60,8 @@ brew install --cask biexuxiaoyao/tap/ccusage-widget
 
 需要 Node.js 与 ccusage（`npm install -g ccusage`）；Homebrew 7+ 首次 tap 后如提示未信任，执行 `brew trust biexuxiaoyao/tap`。cask 会自动注册 launchd 刷新任务（每 600s），卸载用 `brew uninstall --cask biexuxiaoyao/tap/ccusage-widget`（加 `--zap` 连刷新日志一并删除）。
 
+也可以直接从 GitHub Releases 下载 DMG（`CCUsageWidget-<版本>-macOS.dmg`）：打开后把 `CCUsageWidget.app` 拖进 `Applications` 即完成安装，配套 `.sha256` 文件用于校验完整性。
+
 从源码安装（贡献者路径）：
 
 ```sh

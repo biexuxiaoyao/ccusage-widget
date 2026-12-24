@@ -60,6 +60,8 @@ brew install --cask biexuxiaoyao/tap/ccusage-widget
 
 Requires Node.js and ccusage (`npm install -g ccusage`). On Homebrew 7+, if the tap is reported untrusted after tapping, run `brew trust biexuxiaoyao/tap`. The cask registers the launchd refresh job (every 600s) automatically; uninstall with `brew uninstall --cask biexuxiaoyao/tap/ccusage-widget` (add `--zap` to also remove the refresh logs).
 
+Alternatively, download the DMG from GitHub Releases (`CCUsageWidget-<version>-macOS.dmg`): open it and drag `CCUsageWidget.app` into `Applications`; verify integrity with the accompanying `.sha256` file.
+
 From source (contributor path):
 
 ```sh
