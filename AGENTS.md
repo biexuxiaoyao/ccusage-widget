@@ -39,6 +39,7 @@
 
 - 宿主 app bundle id 必须是 extension bundle id 的前缀（`com.xuyao.ccusage-widget` ⊂ `…widget.widget` 式前缀规则由 xcodebuild 强制）。
 - xcodegen 会吞掉自定义 info plist 的 `NSExtension` dict：`install.sh` 构建后 `plutil -insert` 补回，勿删该步骤。
+- `Config/WidgetExtensionInfo.plist` 是 xcodegen 的**输出**而非输入（每次 generate 按内置默认值重写，手改即被还原）；覆盖 extension Info.plist 键的唯一持久通道 = project.yml 的 `info.properties`（构建期 `$(MARKETING_VERSION)` 等展开）。v1.2.0 实测。
 - 全部 UI 文案走 `localized("key")`（Core 内 NSLocalizedString 封装），禁止裸 `String(localized:)` 与新硬编码字符串。
 - 数据文件双写：launchd 写真实目录 + 沙箱容器镜像；widget 读容器副本。改数据路径必须两边同步。
 - widget 表面内嵌面板禁用 Material（会盖在内容上）：用 `Color.primary.opacity(...)` + hairline 描边。

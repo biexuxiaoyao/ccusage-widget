@@ -92,3 +92,10 @@ grep -n "error" /tmp/ccusage-widget-test.log     # 单测/契约测试失败详�
 - xcodebuild 报 bundle id 前缀校验错误 → 见上文「宿主 app bundle id 必须是 extension bundle id 的前缀」。
 - node 契约测试失败 → 多为 `merge-usage.js` 输出结构变化，对照 [data-contract.md](data-contract.md) 与 `scripts/merge-usage.test.js`。
 - CI 与本地等价：GitHub Actions 对 push/PR 跑 `./scripts/test.sh` 同等门禁（`.github/workflows/ci.yml`）。
+## 6. 明细窗 90 天窗口行数不足 90
+
+正常现象。`daily30` 字段上限 91 行，但实际行数 = 本机 ccusage 历史（它扫描本地 JSONL 记录，起点是你第一条用量记录，不是固定 90 天前）。范围选择器只渲染存在的行；历史不足时 90 天档与 30 天档行数相同。用 `~/Library/Application Support/CCUsageWidget/usage.json` 的 `daily30` 数组长度可自证。
+
+## 7. `brew uninstall --cask` 之后刷新任务消失
+
+cask 的 uninstall stanza 会连带删除共享的 `~/Library/LaunchAgents/com.xuyao.ccusage-widget.refresh.plist`（`/Applications` 的 app 副本不受影响）。重跑 `./scripts/install.sh` 即恢复刷新任务与周期初值（默认 600 分钟）；`./scripts/doctor.sh` 可验证（`[OK] launchd job … loaded`）。
