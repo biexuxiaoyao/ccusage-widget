@@ -1,0 +1,96 @@
+name: "Bug 报告 (Bug report)"
+description: "报告一个可复现的问题 (Report a reproducible problem)"
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        提交前请先：① 搜索已有 issue；② 运行 `./scripts/doctor.sh`（只读环境诊断，逐项 OK/WARN/FAIL）并保留其输出摘要——多数问题可由 doctor 直接定位。
+        Before filing: ① search existing issues; ② run `./scripts/doctor.sh` (read-only diagnostics) and keep its output summary.
+  - type: input
+    id: macos-version
+    attributes:
+      label: "macOS 版本 (macOS version)"
+      description: "`sw_vers -productVersion` 的输出，例如 15.2"
+      placeholder: "15.2"
+    validations:
+      required: true
+  - type: dropdown
+    id: cpu-arch
+    attributes:
+      label: "CPU 架构 (CPU architecture)"
+      description: "`uname -m` 的输出"
+      options:
+        - "Apple Silicon (arm64)"
+        - "Intel (x86_64)"
+    validations:
+      required: true
+  - type: input
+    id: xcode-version
+    attributes:
+      label: "Xcode 版本 (Xcode version)"
+      description: "粘贴 `xcodebuild -version` 输出中的版本行（如 Xcode 16.2）；仅开发/构建类问题需要，纯使用问题可填 n/a"
+      placeholder: "Xcode 16.2"
+    validations:
+      required: true
+  - type: input
+    id: node-version
+    attributes:
+      label: "node 版本 (Node.js version)"
+      description: "`node --version` 的输出；数据刷新依赖 node"
+      placeholder: "v22.x.x"
+    validations:
+      required: true
+  - type: input
+    id: ccusage-version
+    attributes:
+      label: "ccusage 版本 (ccusage version)"
+      description: "`ccusage --version` 的输出（本组件全部用量数据由 ccusage 产出）"
+      placeholder: "20.x.x"
+    validations:
+      required: true
+  - type: textarea
+    id: doctor-summary
+    attributes:
+      label: "doctor.sh 输出摘要 (doctor.sh output summary)"
+      description: "粘贴 `./scripts/doctor.sh` 输出中的 `[OK]` / `[WARN]` / `[FAIL]` 各行（可截断；注意脱敏，勿贴凭证）。未跑过请注明原因。"
+      placeholder: |
+        [OK]   macOS 15.2
+        [WARN] launchd job not loaded
+               fix: ./scripts/install.sh
+    validations:
+      required: true
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: "复现步骤 (Reproduction steps)"
+      description: "最小复现步骤或命令"
+      value: |
+        1.
+        2.
+        3.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: "期望行为 (Expected behavior)"
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: "实际行为 (Actual behavior)"
+      description: "附报错输出或日志片段（`~/Library/Logs/ccusage-widget-refresh.err.log` 等；注意脱敏，勿贴凭证）"
+    validations:
+      required: true
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: "确认 (Checklist)"
+      options:
+        - label: "我已搜索现有 issue，未找到重复项 (I searched existing issues)"
+          required: true
+        - label: "我确认上报内容不含敏感凭证或个人数据 (No sensitive credentials or personal data)"
+          required: true

@@ -29,6 +29,7 @@
 - `merge-usage.js` 数据契约硬化：周期行不再盲取 `rows[0]`——today 校验本地日期、week/month 校验周期格式，不符或空输入降级为零值快照并标记 `degraded: true`（不再整体抛错让卡片停留在旧数据）；新增 `scripts/merge-usage.test.js` 契约测试（8 例，`node --test`）
 
 ### 🔧 构建/工具
+- GitHub Issue/PR 模板规范化：新增 `.github/ISSUE_TEMPLATE/bug_report.yml`（表单式 bug 报告：macOS 版本 / CPU 架构 / Xcode / node / ccusage 版本 + `./scripts/doctor.sh` 输出摘要引导）、`feature_request.yml`（动机 / 方案设想 / 影响 surface 多选）、`config.yml`（`blank_issues_enabled: true`，保留空白 issue 低门槛入口，理由见文件内注释）；原 `bug.yml` / `feature.yml` 被新模板取代删除。`pull_request_template.md` 重写为中英双语（中文为主，与 README.md 默认语言一致）并补齐勾选清单：doctor/build/test 三层验证、CHANGELOG、双语 strings 键一致、治理文件变更说明、docs/data-contract.md 同步。AGENTS.md 目录导航登记模板入口
 - 新增单元测试 target `Tests/CCUsageCoreTests`（格式化阈值、share 钳制、JSON 解码 daily30 回退、zh/en 文案键对齐）
 - 新增 GitHub Actions CI（.github/workflows/ci.yml）：push/PR 在 macos-15 上 xcodegen + xcodebuild test
 - 拆分单体 `package.sh` 为职责单一脚本：`build.sh`（纯构建）、`test.sh`（xcodebuild test + `node --test scripts/*.test.js`）、`install.sh`（补 plist/资源/签名/装 /Applications/launchd）、`uninstall.sh`（逆操作，支持 `--dry-run`）、`doctor.sh`（只读环境诊断，逐项 OK/WARN/FAIL）；`package.sh` 保留为组合入口（= build + install），原有调用方式行为不变；新增 `env.sh` 共享环境探测（nvm/fnm/volta/mise/bun/npm-global 的 node 与 ccusage），`refresh-usage.sh` 改用它取 PATH 增量，探测不到时回落原硬编码 PATH（向后兼容），env.sh 随 app bundle 一同分发

@@ -1,0 +1,14 @@
+# blank_issues_enabled 取 true 的理由：本项目贡献者少、表单字段较多（环境五连问 +
+# doctor 摘要），对只想快速提问或报告简单问题的用户可能构成劝退；保留空白 issue
+# 入口降低门槛，结构化表单留给明确的 bug / feature 场景。
+# Rationale: the project has few contributors and the forms ask a lot
+# (five environment fields + doctor output); a blank-issue entry keeps the
+# bar low for quick questions while structured forms cover bug/feature cases.
+blank_issues_enabled: true
+contact_links:
+  - name: "排障指南 (Troubleshooting guide)"
+    url: https://github.com/biexuxiaoyao/ccusage-widget/blob/main/docs/troubleshooting.md
+    about: "gallery 不显示 / 数据不更新 / 语言切换等常见问题先查这里。Common issues first: docs/troubleshooting.md."
+  - name: "贡献指南 (Contributing guide)"
+    url: https://github.com/biexuxiaoyao/ccusage-widget/blob/main/CONTRIBUTING.md
+    about: "提 PR 前请先读：fork → 分支 → doctor/build/test 验证流程。Read before opening a PR."

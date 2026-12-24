@@ -32,6 +32,7 @@
 - `Config/` — extension entitlements 与 info plist
 - `docs/data-contract.md` — usage.json / refresh-state.json 字段契约（改数据层字段前必读，改后同步）
 - `docs/troubleshooting.md` — 可公开排障指南（gallery 不显示 / 数据不更新 / 语言切换 / Material）
+- `.github/ISSUE_TEMPLATE/` — GitHub Issue 表单模板（bug_report / feature_request / config）与 `.github/pull_request_template.md` PR 模板（治理文件，按禁止事项第 1 条在此登记；模板非指令文件，仅登记入口）
 - 深入文档：已知坑与 widget 通用清单已移出仓库，存于维护者本地手记（仓库同级 `../macos-widget-dev-notes.md`，外部贡献者环境中可能不存在）；改动前必读，新坑追加到该手记
 
 ## 关键约定（违反会出错）
