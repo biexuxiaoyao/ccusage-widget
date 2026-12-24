@@ -108,6 +108,7 @@ WidgetKit extension        宿主 app（状态窗口：数值 + Refresh 按钮�
 - 数据文件：`~/Library/Application Support/CCUsageWidget/usage.json`（launchd 写入；沙箱 extension 读自己容器内的镜像副本，`refresh-usage.sh` 负责双写）
 - 全部处理在本机完成：本地 CLI 产出 JSON → 脚本落盘 → WidgetKit 只读。无网络服务、无凭证存储
 - 刷新日志：`~/Library/Logs/ccusage-widget-refresh.{log,err.log}`
+- 刷新周期：状态窗可自定义后台刷新间隔（60–1440 分钟，默认 600；存于同目录 `settings.json`，改动后 launchd 任务自动重写并重注册）
 
 ## 成本统计口径
 

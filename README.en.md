@@ -108,6 +108,7 @@ WidgetKit extension        Host app (status window: values + Refresh button)
 - Data file: `~/Library/Application Support/CCUsageWidget/usage.json` (written by launchd; the sandboxed extension reads the mirror inside its own container — `refresh-usage.sh` dual-writes both)
 - Everything happens on this machine: local CLI produces JSON → scripts write it → WidgetKit reads it read-only. No network service, no stored credentials
 - Refresh logs: `~/Library/Logs/ccusage-widget-refresh.{log,err.log}`
+- Refresh interval: customizable in the status window (60–1440 minutes, default 600; stored in `settings.json` beside the data file — changing it rewrites and re-registers the launchd job)
 
 ## Cost Accounting Notes
 
