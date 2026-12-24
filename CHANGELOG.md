@@ -5,7 +5,7 @@
 
 版本号遵循 [Semantic Versioning 2.0.0](https://semver.org/lang/zh-CN/)（MAJOR.MINOR.PATCH）。变更分类：✨ 新功能 · 🐛 修复 · 💥 破坏性变更 · 📝 文档 · 🔧 构建/工具。
 
-## [未发布]
+## [1.2.0] - 2026-12-24
 
 ### 🔧 构建/工具
 - `install.sh` 的 launchd plist 模板 `StartInterval` 初值 600 → 36000（秒）：与 7b 起 settings.json `refreshIntervalMinutes` 默认 600 分钟对齐。此前重装会把周期重置回 600 秒（10 分钟），与用户配置（默认 600 分钟）不一致，doctor 报 WARN；现在初值即默认口径，app 侧用户改动仍由状态窗重写该键

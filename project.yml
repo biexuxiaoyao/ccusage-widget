@@ -8,6 +8,12 @@ settings:
   base:
     SWIFT_VERSION: "5.9"
     MACOSX_DEPLOYMENT_TARGET: "14.0"
+    # Single source of truth for the app version, inherited by every target:
+    # the host app feeds it to its generated Info.plist (GENERATE_INFOPLIST_FILE),
+    # and the extension's Config/WidgetExtensionInfo.plist (xcodegen-generated;
+    # see info.properties below) expands $(MARKETING_VERSION) at build time,
+    # keeping both bundles on one version. Bump this one key per release.
+    MARKETING_VERSION: "1.2.0"
 targets:
   CCUsageCore:
     type: library.static
@@ -28,7 +34,6 @@ targets:
         PRODUCT_BUNDLE_IDENTIFIER: com.xuyao.ccusage-widget
         PRODUCT_NAME: CCUsageWidget
         GENERATE_INFOPLIST_FILE: YES
-        MARKETING_VERSION: "1.1.0"
         CODE_SIGN_IDENTITY: "-"
         DEVELOPMENT_TEAM: ""
   CCUsageWidgetExtension:
@@ -39,6 +44,14 @@ targets:
       - target: CCUsageCore
     info:
       path: Config/WidgetExtensionInfo.plist
+      # xcodegen REWRITES this plist from its built-in defaults on every
+      # generate (CFBundleShortVersionString defaults to "1.0"), so hand edits
+      # to the file do not persist; `properties` is the only durable override
+      # channel. The literal $(MARKETING_VERSION) is expanded by xcodebuild
+      # (-expandbuildsettings) at build time, so the appex bundle always
+      # carries the project-level MARKETING_VERSION above.
+      properties:
+        CFBundleShortVersionString: "$(MARKETING_VERSION)"
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.xuyao.ccusage-widget.widget
