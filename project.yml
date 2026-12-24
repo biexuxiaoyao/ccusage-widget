@@ -13,7 +13,7 @@ settings:
     # and the extension's Config/WidgetExtensionInfo.plist (xcodegen-generated;
     # see info.properties below) expands $(MARKETING_VERSION) at build time,
     # keeping both bundles on one version. Bump this one key per release.
-    MARKETING_VERSION: "1.2.0"
+    MARKETING_VERSION: "1.2.1"
 targets:
   CCUsageCore:
     type: library.static
