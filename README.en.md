@@ -1,6 +1,6 @@
 # CCUsageWidget
 
-[English](README.en.md) | 简体中文
+English | [简体中文](README.md)
 
 [![CI](https://github.com/biexuxiaoyao/ccusage-widget/actions/workflows/ci.yml/badge.svg)](https://github.com/biexuxiaoyao/ccusage-widget/actions/workflows/ci.yml)
 
