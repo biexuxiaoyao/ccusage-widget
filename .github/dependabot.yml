@@ -1,0 +1,12 @@
+# Dependabot：本仓库依赖面 = GitHub Actions 版本（无 package.json/Package.swift 依赖）。
+# 每周检查 actions 主版本更新，PR 形式提交，由 CI（build-test）门禁把关。
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: "/"
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+    commit-message:
+      prefix: chore
+      include: scope
