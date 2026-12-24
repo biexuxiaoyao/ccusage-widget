@@ -12,10 +12,10 @@ Native macOS WidgetKit desktop widget: renders local usage from [ccusage](https:
 
 **Gallery**
 
-| Status window | Detail window | Privacy mode | Dark mode |
-| --- | --- | --- | --- |
-| ![Status window](assets/screenshots/status-window.png) | ![Detail window](assets/screenshots/detail-window.png) | ![Privacy mode masks amounts](assets/screenshots/status-privacy-on.png) | ![Status window in dark mode](assets/screenshots/status-window-dark.png) |
-| Month/week/day summaries and refresh | 30-day trend chart, share by tool, daily table | Amounts masked (••••) for screen sharing; tokens kept | Follows the system appearance (schedule-driven when Auto is on) |
+| Status window | Detail window | Privacy mode | Dark mode | Desktop card (medium) | Desktop card (small) |
+| --- | --- | --- | --- | --- | --- |
+| ![Status window](assets/screenshots/status-window.png) | ![Detail window](assets/screenshots/detail-window.png) | ![Privacy mode masks amounts](assets/screenshots/status-privacy-on.png) | ![Status window in dark mode](assets/screenshots/status-window-dark.png) | ![Desktop medium card](assets/screenshots/desktop-medium.png) | ![Desktop small card](assets/screenshots/desktop-small.png) |
+| Month/week/day summaries and refresh | 30-day trend chart, share by tool, daily table | Amounts masked (••••) for screen sharing; tokens kept | Follows the system appearance (schedule-driven when Auto is on) | Three period rows + per-agent panel, live on desktop | Headline month figure + today row + freshness notice, live on desktop |
 
 ## Features
 

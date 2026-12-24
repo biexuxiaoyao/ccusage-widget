@@ -12,10 +12,10 @@ macOS 原生 WidgetKit 桌面小组件：把 [ccusage](https://github.com/ryoppi
 
 **界面一览**
 
-| 状态窗口 | 明细窗口 | 隐私模式 | 深色模式 |
-| --- | --- | --- | --- |
-| ![状态窗口](assets/screenshots/status-window.png) | ![明细窗口](assets/screenshots/detail-window.png) | ![隐私模式金额打码](assets/screenshots/status-privacy-on.png) | ![深色模式状态窗口](assets/screenshots/status-window-dark.png) |
-| 月/周/日汇总与刷新入口 | 30 天趋势图、按工具占比、逐日明细 | 屏幕共享时金额打码（••••），tokens 保留 | 跟随系统外观（自动外观时由系统计划切换） |
+| 状态窗口 | 明细窗口 | 隐私模式 | 深色模式 | 桌面卡片（medium） | 桌面卡片（small） |
+| --- | --- | --- | --- | --- | --- |
+| ![状态窗口](assets/screenshots/status-window.png) | ![明细窗口](assets/screenshots/detail-window.png) | ![隐私模式金额打码](assets/screenshots/status-privacy-on.png) | ![深色模式状态窗口](assets/screenshots/status-window-dark.png) | ![桌面 medium 卡片](assets/screenshots/desktop-medium.png) | ![桌面 small 卡片](assets/screenshots/desktop-small.png) |
+| 月/周/日汇总与刷新入口 | 30 天趋势图、按工具占比、逐日明细 | 屏幕共享时金额打码（••••），tokens 保留 | 跟随系统外观（自动外观时由系统计划切换） | 三周期行 + 按工具面板，桌面活数据 | 月金额大字 + 今日行 + 新鲜度提示，桌面活数据 |
 
 ## 特性
 
