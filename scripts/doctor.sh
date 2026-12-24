@@ -86,6 +86,30 @@ elif [[ -f "$PLIST" ]]; then
 else
   warn "no launchd job installed ($PLIST missing)" "./scripts/install.sh or ./scripts/package.sh"
 fi
+
+# --- refresh interval consistency (settings.json vs plist StartInterval) ---
+# settings.json's refreshIntervalMinutes (missing → default 600) must match
+# the plist's StartInterval (seconds). WARN, not FAIL: the user may have
+# hand-edited the plist on purpose, and the app rewrites the plist from
+# settings.json on the next interval change anyway.
+if [[ -f "$PLIST" ]]; then
+  SETTINGS_JSON="$REAL_DIR/settings.json"
+  [[ -f "$SETTINGS_JSON" ]] || SETTINGS_JSON="$CONT_DIR/settings.json"
+  IV_MIN=600
+  if [[ -f "$SETTINGS_JSON" ]]; then
+    IV_RAW="$(sed -n 's/.*"refreshIntervalMinutes": *\([0-9][0-9]*\).*/\1/p' "$SETTINGS_JSON" | head -1)"
+    [[ -n "$IV_RAW" ]] && IV_MIN="$IV_RAW"
+  fi
+  PLIST_IV="$(plutil -extract StartInterval raw "$PLIST" 2>/dev/null || echo '')"
+  if [[ -z "$PLIST_IV" ]]; then
+    warn "plist has no readable StartInterval: $PLIST" "re-run ./scripts/install.sh"
+  elif (( PLIST_IV != IV_MIN * 60 )); then
+    warn "refresh interval mismatch: settings.json wants ${IV_MIN}m, plist StartInterval is ${PLIST_IV}s" \
+         "change the interval in the status window (rewrites plist + reloads launchd), or set settings.json to match"
+  else
+    ok "refresh interval consistent: ${IV_MIN}m (plist StartInterval ${PLIST_IV}s)"
+  fi
+fi
 print ""
 print -r -- "--- data files ---"
 

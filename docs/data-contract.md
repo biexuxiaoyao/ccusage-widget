@@ -58,11 +58,12 @@
 
 ## settings.json
 
-用户设置（当前仅"隐私模式"一个开关），由**宿主 app 独占写入**（状态窗 Toggle 切换时原子写）：主写本进程可见目录（真实目录），再尽力镜像沙箱容器副本——镜像失败仅记 os_log/stderr，不阻断切换。刻意不用 UserDefaults：宿主 app 非沙箱而 extension 沙箱，二者的 UserDefaults 域互相隔离，JSON 文件与 usage.json 同目录双写才能让两边看到同一份设置。读取方（extension 与状态窗/明细窗）容错：文件缺失 / 不可读 / 坏 JSON → 默认值（privacyMode=false），不抛错。
+用户设置（隐私模式开关 + 刷新周期），由**宿主 app 独占写入**（状态窗 Toggle / 间隔输入改动时原子写）：主写本进程可见目录（真实目录），再尽力镜像沙箱容器副本——镜像失败仅记 os_log/stderr，不阻断改动。刻意不用 UserDefaults：宿主 app 非沙箱而 extension 沙箱，二者的 UserDefaults 域互相隔离，JSON 文件与 usage.json 同目录双写才能让两边看到同一份设置。读取方（extension 与状态窗/明细窗）容错：文件缺失 / 不可读 / 坏 JSON → 默认值（privacyMode=false、refreshIntervalMinutes=600），不抛错。
 
 | 字段 | 类型 | 可空 | 写入方 | 消费方 | 说明 |
 |------|------|------|--------|--------|------|
 | `privacyMode` | boolean | **是**（缺省按 `false` 解码） | 宿主 app `SettingsStore.save(privacyMode:)`（状态窗 Toggle） | `UsageTimelineProvider.entry()`（getTimeline 快照进 `UsageEntry.privacyMode`）、状态窗/明细窗 `UsageSession.reload()` | `true` → 所有金额位置渲染 `UsageFormat.maskedMoney`（固定 `••••`，localized `privacy.masked`，不泄露位数）；tokens 不打码。切换后宿主 app 调 `WidgetReloader.reloadAll()`，卡片在下次 timeline 重载时生效 |
+| `refreshIntervalMinutes` | integer（分钟） | **是**（缺省 / 非数字 / 越界均按 `600` 解码；越界回落默认而非夹到边界，见 `AppSettings.normalizedInterval`） | 宿主 app `SettingsStore.save(privacyMode:refreshIntervalMinutes:)`（状态窗间隔输入） | `UsageSession.setRefreshInterval()` → `RefreshJobPlist.write(startInterval:)` 重写 launchd job plist 的 `StartInterval`（秒 = 分钟 × 60；仅改该键、其余键保留、原子写）并 `launchctl bootout && bootstrap && kickstart`；`doctor.sh` 比对两者一致性（不一致 WARN 不 FAIL，plist 可能被手改） | 合法域 60–1440 分钟，默认 600。plist 初始由 `scripts/install.sh` 写入（`StartInterval` 600）；本字段是刷新周期真源，plist 的 `StartInterval` 只是其投影 |
 
 ## 新鲜度阈值（唯一真源：`UsageFormat`）
 

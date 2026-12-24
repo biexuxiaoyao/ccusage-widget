@@ -38,6 +38,13 @@
 "settings.privacy" = "隐私模式（金额打码）";
 "privacy.masked" = "••••";
 
+/* 刷新周期设置 */
+"settings.refresh-interval" = "刷新周期（分钟）";
+"settings.refresh-interval-hint" = "60–1440 分钟，默认 600；改动立即写入 launchd 定时任务";
+"settings.interval.applied" = "刷新周期已更新为 %@ 分钟";
+"settings.interval.failed" = "刷新周期更新失败：%@";
+"settings.save.failed" = "settings.json 写入失败";
+
 /* Detail window (widget tap deep link) */
 "detail.title" = "ccusage 用量明细";
 "detail.avg.day" = "本月日均 %@";

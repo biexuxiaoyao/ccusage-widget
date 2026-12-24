@@ -72,6 +72,7 @@ struct CCUsageShortcuts: AppShortcutsProvider {
 struct StatusView: View {
     @Environment(\.openWindow) private var openWindow
     @StateObject private var session = UsageSession()
+    @State private var intervalText = ""
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
@@ -124,6 +125,12 @@ struct StatusView: View {
             ))
             .toggleStyle(.checkbox)
             .font(.callout)
+            intervalRow
+            if let message = session.intervalMessage {
+                Text(message)
+                    .font(.caption)
+                    .foregroundStyle(session.intervalMessageIsError ? .orange : .secondary)
+            }
             if !session.refreshLog.isEmpty {
                 Text(session.refreshLog)
                     .font(.caption.monospaced())
@@ -148,6 +155,32 @@ struct StatusView: View {
         .padding(20)
         .onAppear { session.reload() }
         .onOpenURL { _ in session.reload() }
+    }
+
+    /// Refresh-cadence input: an integer number of minutes. On submit the
+    /// value is normalized (out-of-range → default), persisted to
+    /// settings.json, written into the launchd job plist's StartInterval and
+    /// reloaded via launchctl (see UsageSession.setRefreshInterval). The
+    /// text field tracks the persisted value so external changes sync back.
+    private var intervalRow: some View {
+        HStack(spacing: 8) {
+            Text(localized("settings.refresh-interval"))
+                .font(.callout)
+            TextField("", text: $intervalText)
+                .textFieldStyle(.roundedBorder)
+                .frame(width: 70)
+                .onSubmit {
+                    session.setRefreshInterval(
+                        minutes: Int(intervalText.trimmingCharacters(in: .whitespaces)) ?? 0)
+                }
+            Text(localized("settings.refresh-interval-hint"))
+                .font(.caption)
+                .foregroundStyle(.tertiary)
+        }
+        .onAppear { intervalText = String(session.refreshIntervalMinutes) }
+        .onChange(of: session.refreshIntervalMinutes) { newValue in
+            intervalText = String(newValue)
+        }
     }
 }
 

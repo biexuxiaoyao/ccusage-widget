@@ -16,17 +16,39 @@ public struct AppSettings: Codable, Sendable {
     /// (localized "privacy.masked"); token counts stay visible.
     public let privacyMode: Bool
 
-    public init(privacyMode: Bool) {
+    /// Launchd refresh cadence in minutes (maps to the refresh job plist's
+    /// `StartInterval` in seconds). Legal domain 60...1440; anything else —
+    /// missing key, non-number or out-of-range value — normalizes to
+    /// `defaultRefreshIntervalMinutes`.
+    public let refreshIntervalMinutes: Int
+
+    public init(privacyMode: Bool,
+                refreshIntervalMinutes: Int = AppSettings.defaultRefreshIntervalMinutes) {
         self.privacyMode = privacyMode
+        self.refreshIntervalMinutes = AppSettings.normalizedInterval(refreshIntervalMinutes)
     }
 
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         privacyMode = (try? c.decode(Bool.self, forKey: .privacyMode)) ?? false
+        refreshIntervalMinutes = AppSettings.normalizedInterval(
+            (try? c.decode(Int.self, forKey: .refreshIntervalMinutes)) ?? 0)
     }
+
+    /// Out-of-range or missing values fall back to the default, never to a
+    /// clamped edge: a corrupt field must not silently produce 60 or 1440.
+    public static func normalizedInterval(_ value: Int) -> Int {
+        (AppSettings.minRefreshIntervalMinutes...AppSettings.maxRefreshIntervalMinutes)
+            .contains(value) ? value : defaultRefreshIntervalMinutes
+    }
+
+    public static let defaultRefreshIntervalMinutes = 600
+    public static let minRefreshIntervalMinutes = 60
+    public static let maxRefreshIntervalMinutes = 1440
 
     private enum CodingKeys: String, CodingKey {
         case privacyMode
+        case refreshIntervalMinutes
     }
 }
 
@@ -80,8 +102,9 @@ public enum SettingsStore {
     /// logged to os_log/stderr and does NOT fail the toggle. Returns true
     /// when the primary write succeeded.
     @discardableResult
-    public static func save(privacyMode: Bool) -> Bool {
-        let settings = AppSettings(privacyMode: privacyMode)
+    public static func save(privacyMode: Bool, refreshIntervalMinutes: Int) -> Bool {
+        let settings = AppSettings(privacyMode: privacyMode,
+                                   refreshIntervalMinutes: refreshIntervalMinutes)
         let data = (try? JSONEncoder().encode(settings)) ?? Data()
         var primaryOK = false
         do {
@@ -104,6 +127,15 @@ public enum SettingsStore {
             }
         }
         return primaryOK
+    }
+
+    /// Convenience: flip privacy mode while preserving the current refresh
+    /// interval (load-then-save; races with an interval change are benign —
+    /// both paths dual-write the whole file).
+    @discardableResult
+    public static func save(privacyMode: Bool) -> Bool {
+        save(privacyMode: privacyMode,
+             refreshIntervalMinutes: load().refreshIntervalMinutes)
     }
 
     private static func report(_ what: String, _ error: Error) {

@@ -38,6 +38,13 @@
 "settings.privacy" = "Privacy mode (mask amounts)";
 "privacy.masked" = "••••";
 
+/* Refresh interval settings */
+"settings.refresh-interval" = "Refresh interval (minutes)";
+"settings.refresh-interval-hint" = "60–1440 minutes, default 600; applied to the launchd job immediately";
+"settings.interval.applied" = "Refresh interval set to %@ minutes";
+"settings.interval.failed" = "Refresh interval update failed: %@";
+"settings.save.failed" = "Could not write settings.json";
+
 /* Detail window (widget tap deep link) */
 "detail.title" = "ccusage usage details";
 "detail.avg.day" = "avg/day this month %@";
