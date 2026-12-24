@@ -62,7 +62,7 @@ brew install --cask biexuxiaoyao/tap/ccusage-widget
 
 Release zip 为 ad-hoc 签名、**未公证**：macOS 首开如拦截，右键 `/Applications/CCUsageWidget.app` → 打开一次即可（DMG / 源码路径同理）。
 
-cask 与 `scripts/install.sh` 共用同一 app 路径（`/Applications/CCUsageWidget.app`）与同一 launchd 任务（`com.xuyao.ccusage-widget.refresh`），两条通道互相覆盖，建议选定其一：`brew install` 后再跑 `install.sh` 会替换 app 但 brew 回执仍在（`brew info` 仍显示已安装）；`brew uninstall --cask` 同样会移除 install.sh 安装的 app；`install.sh` 重装会把自定义刷新周期重置回 600s 默认值（`doctor.sh` 会 WARN 提示不一致）。
+cask 与 `scripts/install.sh` 共用同一 app 路径（`/Applications/CCUsageWidget.app`）与同一 launchd 任务（`com.xuyao.ccusage-widget.refresh`），两条通道互相覆盖，建议选定其一：`brew install` 后再跑 `install.sh` 会替换 app 但 brew 回执仍在（`brew info` 仍显示已安装）；`brew uninstall --cask` 同样会移除 install.sh 安装的 app；`install.sh` 重装会把自定义刷新周期重置回默认 600 分钟（`doctor.sh` 会 WARN 提示不一致）；`brew uninstall --cask` 还会连带删除 LaunchAgents plist——卸载后重跑 `install.sh` 即恢复刷新任务。
 
 也可以直接从 GitHub Releases 下载 DMG（`CCUsageWidget-<版本>-macOS.dmg`）：打开后把 `CCUsageWidget.app` 拖进 `Applications` 即完成安装，配套 `.sha256` 文件用于校验完整性。
 
@@ -70,7 +70,7 @@ cask 与 `scripts/install.sh` 共用同一 app 路径（`/Applications/CCUsageWi
 
 ```sh
 ./scripts/build.sh      # 先构建（install.sh 依赖其产物）
-./scripts/install.sh    # 补 plist/资源 → ad-hoc 签名 → 装到 /Applications → 注册 launchd 刷新任务（每 600s）
+./scripts/install.sh    # 补 plist/资源 → ad-hoc 签名 → 装到 /Applications → 注册 launchd 刷新任务（默认每 600 分钟，状态窗可改）
 ```
 
 一步到位的组合入口（= `build.sh` + `install.sh`，行为向后兼容）：

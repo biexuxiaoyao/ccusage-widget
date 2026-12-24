@@ -62,7 +62,7 @@ Requires Node.js and ccusage (`npm install -g ccusage`). On Homebrew 7+, if the 
 
 The release zip is ad-hoc signed and **not notarized**: if macOS blocks first launch, right-click `/Applications/CCUsageWidget.app` → Open once (same for the DMG / source paths).
 
-The cask and `scripts/install.sh` share the same app path (`/Applications/CCUsageWidget.app`) and the same launchd job (`com.xuyao.ccusage-widget.refresh`), so the two channels overwrite each other — pick one and stick with it. Re-running `install.sh` after `brew install` replaces the app but leaves the brew receipt behind (`brew info` still reports it installed); `brew uninstall --cask` also removes an app installed by install.sh; and re-running `install.sh` resets a custom refresh interval to the 600s default (`doctor.sh` warns on the mismatch).
+The cask and `scripts/install.sh` share the same app path (`/Applications/CCUsageWidget.app`) and the same launchd job (`com.xuyao.ccusage-widget.refresh`), so the two channels overwrite each other — pick one and stick with it. Re-running `install.sh` after `brew install` replaces the app but leaves the brew receipt behind (`brew info` still reports it installed); `brew uninstall --cask` also removes an app installed by install.sh; re-running `install.sh` resets a custom refresh interval to the 600-minute default (`doctor.sh` warns on the mismatch); and `brew uninstall --cask` removes the LaunchAgents plist as well — re-run `install.sh` to restore the refresh job.
 
 Alternatively, download the DMG from GitHub Releases (`CCUsageWidget-<version>-macOS.dmg`): open it and drag `CCUsageWidget.app` into `Applications`; verify integrity with the accompanying `.sha256` file.
 
@@ -70,7 +70,7 @@ From source (contributor path):
 
 ```sh
 ./scripts/build.sh      # build first (install.sh consumes its output)
-./scripts/install.sh    # patch plists/resources → ad-hoc sign → /Applications → register the launchd refresh job (every 600s)
+./scripts/install.sh    # patch plists/resources → ad-hoc sign → /Applications → register the launchd refresh job (every 600 minutes by default; changeable in the status window)
 ```
 
 Combined entry point ( = `build.sh` + `install.sh`, backward compatible):
