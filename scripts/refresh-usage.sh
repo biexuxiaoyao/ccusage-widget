@@ -66,19 +66,11 @@ fail() { echo "error: $1" >&2; exit 1; }
 # refresh intent can all trigger this script concurrently. A non-blocking
 # `mkdir` lock serializes them; waiters retry once per second for up to
 # ~240s before giving up. The lock dir holds the owner pid for diagnosis.
-LOCK_DIR="$OUT_DIR/.refresh.lock"
-LOCK_WAITED=0
-until mkdir "$LOCK_DIR" 2>/dev/null; do
-  if (( LOCK_WAITED >= 240 )); then
-    echo "error: another refresh in progress (lock held by pid $(cat "$LOCK_DIR/pid" 2>/dev/null || echo '?'), waited ${LOCK_WAITED}s)" >&2
-    exit 1
-  fi
-  sleep 1
-  LOCK_WAITED=$(( LOCK_WAITED + 1 ))
-done
-echo $$ > "$LOCK_DIR/pid"
-LOCK_HELD=1
-
+# A holder killed before its EXIT trap ran (SIGKILL, app replacement
+# mid-refresh) leaks the lock: waiters reclaim it once the owner pid is
+# dead, or once a pid-less lock has been waited on past 60s. The EXIT
+# trap is installed before the lock loop so a lock-timeout exit also
+# removes this run's WORK directory (previously leaked one per cycle).
 cleanup() {
   rm -rf "$WORK"
   [[ -n "$TMP" && -e "$TMP" ]] && rm -f "$TMP"
@@ -86,7 +78,31 @@ cleanup() {
     rm -rf "$LOCK_DIR"
   fi
 }
+LOCK_DIR="$OUT_DIR/.refresh.lock"
 trap cleanup EXIT
+
+LOCK_WAITED=0
+while ! mkdir "$LOCK_DIR" 2>/dev/null; do
+  holder="$(cat "$LOCK_DIR/pid" 2>/dev/null || true)"
+  if [[ -n "$holder" ]] && ! kill -0 "$holder" 2>/dev/null; then
+    echo "warning: reclaiming stale lock from dead pid $holder" >&2
+    rm -rf "$LOCK_DIR"
+    continue
+  fi
+  if [[ -z "$holder" ]] && (( LOCK_WAITED >= 60 )); then
+    echo "warning: reclaiming stale lock without pid file (waited ${LOCK_WAITED}s)" >&2
+    rm -rf "$LOCK_DIR"
+    continue
+  fi
+  if (( LOCK_WAITED >= 240 )); then
+    echo "error: another refresh in progress (lock held by pid ${holder:-?}, waited ${LOCK_WAITED}s)" >&2
+    exit 1
+  fi
+  sleep 1
+  LOCK_WAITED=$(( LOCK_WAITED + 1 ))
+done
+echo $$ > "$LOCK_DIR/pid"
+LOCK_HELD=1
 
 # --- refresh state sidecar ------------------------------------------------
 # refresh-state.json records freshness for the widget/app UI: when a refresh

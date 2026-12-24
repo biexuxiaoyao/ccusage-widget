@@ -25,6 +25,7 @@
 - 卡片按 agent 占比条口径统一为总量占比：medium 卡 `agentRow` 分母由"首名成本"改为全体 agents 成本总和，与明细窗（DetailView）及 README"份额条"语义一致；改用总量后卡片条形视觉变短为预期结果（分母变大），布局尺寸不变；`ShareBar` 注释明确 `top` 参数 = 总量、份额钳制 0..1
 - `UsageRefreshRunner.run` 看门狗默认 120s → 300s：refresh-usage.sh 等互斥锁最长 240s，旧看门狗会在脚本合法等锁时提前杀掉它（300s > 240s 锁超时 + 正常运行余量）
 - `refresh-usage.sh` 并发与写入安全：新增 `mkdir` 非阻塞互斥锁（`.refresh.lock`，sleep 1 重试至多约 240s，超时 exit 1 并提示持有者 pid；锁内写持有者 pid，EXIT trap 清锁与残留临时文件）——修复 launchd / 状态窗刷新钮 / 卡内 intent 三路并发共用固定 `usage.json.tmp` 互相踩踏的问题；主写与镜像改用 `mktemp` 唯一临时名并在发布前校验非空；主 `mv` 失败显式报错非零退出，镜像失败降级为 ok 行附 `mirror=degraded`；ok 行只在主写入成功后打印，month 读取失败打 `month=?`
+- `refresh-usage.sh` 陈旧锁回收 + work 目录泄漏修复：锁持有者被 SIGKILL（如刷新中途 app 被替换）时不走 EXIT trap，`.refresh.lock` 泄漏后每个 launchd 周期空等 240s 失败、且每周期泄漏一个空 `work.*` 目录（EXIT trap 装在锁循环之后，锁超时退出路径不清理）——现等待方检测到持有者 pid 已死即回收锁（无 pid 文件的锁等待 60s 后回收），EXIT trap 安装移到锁循环之前
 - 状态窗 agent 行单位文案改用本地化键 `unit.tok`（原硬编码 `" tok"`，违反全文案走 localized() 的约定）
 - `merge-usage.js` 数据契约硬化：周期行不再盲取 `rows[0]`——today 校验本地日期、week/month 校验周期格式，不符或空输入降级为零值快照并标记 `degraded: true`（不再整体抛错让卡片停留在旧数据）；新增 `scripts/merge-usage.test.js` 契约测试（8 例，`node --test`）
 
