@@ -1,0 +1,32 @@
+name: CI Auto-Retry
+
+# macOS arm64 托管 runner 容量不足会周期性导致 CI 在 ~15 分钟内
+# "job was not acquired by Runner" 而失败（代码未执行）。此 workflow
+# 在 CI 失败后自动 rerun 一次；run_attempt 守卫保证最多自动重试一次，
+# 代码级失败只会浪费一次重跑，不会死循环。
+
+on:
+  workflow_run:
+    workflows: ["CI"]
+    types: [completed]
+
+permissions:
+  actions: write
+  contents: read
+
+jobs:
+  retry:
+    if: >
+      github.event.workflow_run.conclusion == 'failure' &&
+      github.event.workflow_run.event == 'push' &&
+      github.event.workflow_run.run_attempt == 1
+    runs-on: ubuntu-latest
+    steps:
+      - name: Rerun failed jobs once
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RUN_ID: ${{ github.event.workflow_run.id }}
+          REPO: ${{ github.event.workflow_run.repository.full_name }}
+        run: |
+          echo "Auto-retrying failed run $RUN_ID (attempt guard: run_attempt==1)"
+          gh run rerun "$RUN_ID" --failed --repo "$REPO"
