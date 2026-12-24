@@ -3,11 +3,13 @@
 # snapshot directory. Consumed by the WidgetKit extension (read-only) and
 # the status app.
 #
-# Phase 4b: two CLI calls instead of six. `daily --last 31` (31 days so a
-# 31-day month is fully covered on its last day) carries today / this week /
-# this month / last 7 days / the 30-day chart series, all derived by
-# merge-usage.js --derive-from-daily30 (week = local Monday 00:00, month =
-# local 1st; both verified equal to the dedicated weekly/monthly CLI output).
+# Phase 4b: two CLI calls instead of six. `daily --last 91` (91 days so the
+# detail window's 90-day range selector is fully covered, and a 31-day month
+# is still fully covered on its last day) carries today / this week / this
+# month / last 7 days / the daily chart series (7/30/90-day windows), all
+# derived by merge-usage.js --derive-from-daily30 (week = local Monday
+# 00:00, month = local 1st; both verified equal to the dedicated
+# weekly/monthly CLI output).
 # `monthly --by-agent --last 1` stays a separate call (per-agent breakdowns
 # are not derivable from the daily export's period rows).
 #
@@ -163,7 +165,7 @@ fail() {
 # attempt=now, previous success/error preserved.
 publish_state "$OLD_SUCCESS" "$OLD_ERROR" || true
 
-"$CC" daily --json --last 31                 > "$WORK/daily-range.json" 2>"$WORK/e1" || fail "ccusage daily --last 31: $(tail -1 "$WORK/e1")"
+"$CC" daily --json --last 91                 > "$WORK/daily-range.json" 2>"$WORK/e1" || fail "ccusage daily --last 91: $(tail -1 "$WORK/e1")"
 "$CC" monthly --json --by-agent --last 1     > "$WORK/monthly-agent.json" 2>"$WORK/e2" || fail "ccusage monthly --by-agent: $(tail -1 "$WORK/e2")"
 
 SCRIPT_DIR="${0:A:h}"

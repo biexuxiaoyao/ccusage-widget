@@ -48,7 +48,9 @@
 /* Detail window (widget tap deep link) */
 "detail.title" = "ccusage usage details";
 "detail.avg.day" = "avg/day this month %@";
-"detail.trend" = "Last 30 days cost";
+"detail.trend" = "Cost (last %d days)";
+"detail.range" = "Range";
+"detail.range.days" = "%d days";
 "detail.agent" = "By agent share (month)";
 "detail.daily" = "Daily breakdown";
 "detail.no.daily" = "No data yet";

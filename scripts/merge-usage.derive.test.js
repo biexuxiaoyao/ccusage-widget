@@ -110,6 +110,30 @@ test('derive: month-end coverage — all 31 days of a 31-day month sum into mont
   assert.strictEqual(out.degraded, undefined);
 });
 
+test('derive: 91-day export passes through in full (detail 90-day range covered)', () => {
+  // `ccusage daily --last 91` shaped export: 91 consecutive days ending on
+  // the pinned "today". daily30 must keep all 91 rows (the detail window's
+  // 7/30/90-day selector filters them), while today/week/month semantics
+  // stay anchored on the 31-day-month window as before.
+  const rows = [];
+  const end = new Date(2026, 11, 24); // 2026-12-24
+  for (let i = 90; i >= 0; i--) {
+    const d = new Date(end.getFullYear(), end.getMonth(), end.getDate() - i);
+    const iso = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    rows.push([iso, 1, 10]);
+  }
+  const out = runDerive(rows, AGENTS, '2026-12-24');
+  assert.strictEqual(rows[0][0], '2026-09-25'); // 91 days back from 2026-12-24
+  assert.strictEqual(out.daily30.length, 91);
+  assert.strictEqual(out.daily30[0].date, '2026-09-25');
+  assert.strictEqual(out.daily30[90].date, '2026-12-24');
+  // Month/week still derive from the local month/week windows only.
+  assert.deepStrictEqual(out.month, { period: '2026-12', cost: 24, tokens: 240 });
+  assert.deepStrictEqual(out.week, { period: '2026-12-21', cost: 4, tokens: 40 });
+  assert.deepStrictEqual(out.today, { period: '2026-12-24', cost: 1, tokens: 10 });
+  assert.strictEqual(out.degraded, undefined);
+});
+
 test('derive: missing today row degrades today to zero, legacy fallback period', () => {
   const out = runDerive([
     ['2026-12-22', 10, 1000],

@@ -48,7 +48,9 @@
 /* Detail window (widget tap deep link) */
 "detail.title" = "ccusage 用量明细";
 "detail.avg.day" = "本月日均 %@";
-"detail.trend" = "近 30 天费用";
+"detail.trend" = "费用（近 %d 天）";
+"detail.range" = "范围";
+"detail.range.days" = "%d 天";
 "detail.agent" = "按工具占比（本月）";
 "detail.daily" = "逐日明细";
 "detail.no.daily" = "暂无数据";

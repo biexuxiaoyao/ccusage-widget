@@ -9,8 +9,32 @@ import CCUsageCore
 struct DetailView: View {
     @StateObject private var session = UsageSession()
 
-    private var days: [DailyUsage] {
+    /// Detail-window view preference (chart + table range), persisted in
+    /// UserDefaults only — deliberately NOT in settings.json, which stays a
+    /// data-layer contract shared with the sandboxed extension.
+    @AppStorage("detail.range.days") private var rangeDays: Int = 30
+
+    private var allDays: [DailyUsage] {
         session.summary?.daily30 ?? session.summary?.daily7 ?? []
+    }
+
+    /// Only the day counts the selector offers; a corrupted stored value
+    /// falls back to the default 30.
+    private var effectiveRangeDays: Int {
+        [7, 30, 90].contains(rangeDays) ? rangeDays : 30
+    }
+
+    /// Days inside the selected range window: [today-(N-1), today] on the
+    /// local calendar (ISO date strings compare correctly lexicographically).
+    private var days: [DailyUsage] {
+        let n = effectiveRangeDays
+        guard n > 0, let cutoff = Calendar.current.date(byAdding: .day, value: -(n - 1), to: Date()) else {
+            return allDays
+        }
+        let comps = Calendar.current.dateComponents([.year, .month, .day], from: cutoff)
+        guard let y = comps.year, let m = comps.month, let d = comps.day else { return allDays }
+        let cutoffISO = String(format: "%04d-%02d-%02d", y, m, d)
+        return allDays.filter { $0.date >= cutoffISO }
     }
 
     var body: some View {
@@ -57,6 +81,14 @@ struct DetailView: View {
                     .foregroundStyle(.secondary)
             }
             Spacer()
+            Picker(localized("detail.range"), selection: $rangeDays) {
+                ForEach([7, 30, 90], id: \.self) { value in
+                    Text(String(format: localized("detail.range.days"), value))
+                }
+            }
+            .pickerStyle(.segmented)
+            .labelsHidden()
+            .fixedSize()
             Button {
                 session.refresh()
             } label: {
@@ -123,7 +155,7 @@ struct DetailView: View {
 
     private var trendSection: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text(localized("detail.trend"))
+            Text(String(format: localized("detail.trend"), effectiveRangeDays))
                 .font(.headline)
             if chartPoints.isEmpty {
                 Text(localized("detail.no.daily"))

@@ -7,6 +7,9 @@
 
 ## [未发布]
 
+### ✨ 新功能
+- 明细窗统计范围选择（7/30/90 天）：头部新增分段选择控件，趋势图与逐日明细表只展示所选窗口 `[today-(N-1), today]`（本地日历日，缺行即缺数据点），默认 30 天（现状行为不变）。范围偏好走 `@AppStorage`（UserDefaults 视图偏好，不进 settings.json 数据契约，卡片 small/medium 语义与文案不动）。数据层配套：`refresh-usage.sh` 改 `ccusage daily --json --last 91`，`merge-usage.js --derive-from-daily30` 的 `daily30` 透传上限 31 → 91 条（字段名保留历史拼写），today/week/month/daily7/agents 派生口径不变（31 天月份月界覆盖仍保留）；`docs/data-contract.md` 同步 `daily30` 行数口径与消费方说明。中英双语 keys（`detail.range` / `detail.range.days`，`detail.trend` 改为 `%d` 插值）；`merge-usage.derive.test.js` 新增 91 天透传契约用例
+
 ### 🔧 构建/工具
 - `scripts/make-dmg.sh` 产物口径对齐 GitHub Release：现同时产出 zip（`ditto -c -k --keepParent`，顶层 `CCUsageWidget.app/`，与历史 Release zip 结构一致）及 dmg/zip 两个 `.sha256`，sha256 均为裸文件名格式（`shasum -a 256 -c` 在 build/ 下直接可验）；此前仅产 dmg 且其 sha256 含 `build/` 路径前缀，Release 四资产需手工重生成（v1.1.0 遗留③）。dmg 布局与 UDZO 参数不变
 

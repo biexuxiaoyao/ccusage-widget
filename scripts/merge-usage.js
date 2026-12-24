@@ -13,7 +13,10 @@
 const fs = require('fs');
 
 // --- derive mode (phase 4b): weekly/monthly/today/daily7 derived from one
-// `ccusage daily --last 31` export instead of four separate CLI calls.
+// `ccusage daily --last 91` export instead of four separate CLI calls. The
+// flag name keeps the historical "daily30" spelling; the daily-range export
+// now carries up to 91 rows so the detail window's 7/30/90-day range
+// selector is fully covered (the 91 also keeps 31-day-month coverage).
 // Usage: merge-usage.js --derive-from-daily30 <daily-range> <monthly-by-agent> [--now YYYY-MM-DD]
 // The legacy 6-input mode below is untouched; `--now` is a test hook that
 // pins "today" to a local calendar date (boundary tests for month/year edges).
@@ -136,9 +139,10 @@ function runDeriveFromDaily30(daily30Path, agentPath, nowArg) {
     agents,
     daily7,
   };
-  // daily30 passthrough (up to 31 entries with --last 31): only when the
+  // daily30 passthrough (up to 91 entries with --last 91): only when the
   // export was readable, so Swift's daily30 ?? daily7 fallback still works
-  // on a broken export (same contract as the legacy optional key).
+  // on a broken export (same contract as the legacy optional key). The
+  // detail window filters the passthrough to its 7/30/90-day range.
   if (dailyRows) out.daily30 = rows;
   if (degraded) out.degraded = true;
 
