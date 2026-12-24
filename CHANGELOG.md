@@ -7,6 +7,9 @@
 
 ## [未发布]
 
+### 🔧 构建/工具
+- `install.sh` 的 launchd plist 模板 `StartInterval` 初值 600 → 36000（秒）：与 7b 起 settings.json `refreshIntervalMinutes` 默认 600 分钟对齐。此前重装会把周期重置回 600 秒（10 分钟），与用户配置（默认 600 分钟）不一致，doctor 报 WARN；现在初值即默认口径，app 侧用户改动仍由状态窗重写该键
+
 ### ✨ 新功能
 - 明细窗统计范围选择（7/30/90 天）：头部新增分段选择控件，趋势图与逐日明细表只展示所选窗口 `[today-(N-1), today]`（本地日历日，缺行即缺数据点），默认 30 天（现状行为不变）。范围偏好走 `@AppStorage`（UserDefaults 视图偏好，不进 settings.json 数据契约，卡片 small/medium 语义与文案不动）。数据层配套：`refresh-usage.sh` 改 `ccusage daily --json --last 91`，`merge-usage.js --derive-from-daily30` 的 `daily30` 透传上限 31 → 91 条（字段名保留历史拼写），today/week/month/daily7/agents 派生口径不变（31 天月份月界覆盖仍保留）；`docs/data-contract.md` 同步 `daily30` 行数口径与消费方说明。中英双语 keys（`detail.range` / `detail.range.days`，`detail.trend` 改为 `%d` 插值）；`merge-usage.derive.test.js` 新增 91 天透传契约用例
 

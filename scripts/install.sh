@@ -107,7 +107,11 @@ cat > "$PLIST" <<EOF
 		<string>$SCRIPT</string>
 	</array>
 	<key>StartInterval</key>
-	<integer>600</integer>
+	<integer>36000</integer>
+	<!-- StartInterval is in seconds: 36000 = the 600-minute default in
+	     settings.json (refreshIntervalMinutes, phase 7b). The app rewrites
+	     this key whenever the user changes the interval in the status
+	     window; install.sh only seeds the default. -->
 	<key>RunAtLoad</key>
 	<true/>
 	<key>StandardOutPath</key>
