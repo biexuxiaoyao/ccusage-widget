@@ -5,7 +5,7 @@
 
 版本号遵循 [Semantic Versioning 2.0.0](https://semver.org/lang/zh-CN/)（MAJOR.MINOR.PATCH）。变更分类：✨ 新功能 · 🐛 修复 · 💥 破坏性变更 · 📝 文档 · 🔧 构建/工具。
 
-## [未发布]
+## [1.1.0] - 2026-12-24
 
 ### ⚡ 性能
 - 刷新脚本 CLI 调用数 6 → 2：`refresh-usage.sh` 改为单次 `ccusage daily --json --last 31` + `monthly --json --by-agent --last 1`，today/week/month/daily7/daily30 由 `merge-usage.js --derive-from-daily30` 从逐日行派生（周界=本地周一 00:00、月界=本地 1 日，与专用 weekly/monthly CLI 输出实测逐字段相等；month cost 存在 ≤1 ULP 浮点求和顺序差，显示精度下不可见）。单轮刷新 ~8s → ~3.4s，launchd 600s 周期下 CPU 占用约降 60%。`--last 31` 保证 31 天月份最后一天仍完整覆盖月界；`daily30` 字段最多 31 条（图表按实际长度渲染）。新增 `scripts/merge-usage.derive.test.js` 12 例（含跨月/跨年/月未/周一起始/降级边界）；遗留 6 输入模式与其 8 例测试不变
