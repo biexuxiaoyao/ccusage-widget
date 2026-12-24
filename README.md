@@ -8,19 +8,21 @@ macOS 原生 WidgetKit 桌面小组件：把 [ccusage](https://github.com/ryoppi
 
 ![ccusage 桌面小组件（medium 卡片）](assets/readme-card.png)
 
-*medium 卡片：月/周/日三档汇总 + 按工具份额条；点卡片打开明细窗口（30 天趋势 / 逐日明细）。*
+*medium 卡片：月/周/日三档汇总 + 按工具份额条；点卡片打开明细窗口（7/30/90 天可选趋势 / 逐日明细）。*
 
 **界面一览**
 
 | 状态窗口 | 明细窗口 | 隐私模式 | 深色模式 | 桌面卡片（medium） | 桌面卡片（small） |
 | --- | --- | --- | --- | --- | --- |
 | ![状态窗口](assets/screenshots/status-window.png) | ![明细窗口](assets/screenshots/detail-window.png) | ![隐私模式金额打码](assets/screenshots/status-privacy-on.png) | ![深色模式状态窗口](assets/screenshots/status-window-dark.png) | ![桌面 medium 卡片](assets/screenshots/desktop-medium.png) | ![桌面 small 卡片](assets/screenshots/desktop-small.png) |
-| 月/周/日汇总与刷新入口 | 30 天趋势图、按工具占比、逐日明细 | 屏幕共享时金额打码（••••），tokens 保留 | 跟随系统外观（自动外观时由系统计划切换） | 三周期行 + 按工具面板，桌面活数据 | 月金额大字 + 今日行 + 新鲜度提示，桌面活数据 |
+| 月/周/日汇总与刷新入口 | 7/30/90 天范围可选趋势图、按工具占比、逐日明细 | 屏幕共享时金额打码（••••），tokens 保留 | 跟随系统外观（自动外观时由系统计划切换） | 三周期行 + 按工具面板，桌面活数据 | 月金额大字 + 今日行，stale 档新鲜度内联标题行，桌面活数据 |
 
 ## 特性
 
 - 两种卡片尺寸：small（月成本 + 今日）、medium（月/周/日汇总 + 按工具份额条）
-- 明细窗口：三档磁贴、近 30 天费用柱状图（Swift Charts）、按工具占比、逐日明细表
+- 明细窗口：三档磁贴、费用柱状图（Swift Charts，7/30/90 天范围可选）、按工具占比、逐日明细表
+- 隐私模式：屏幕共享时金额打码（••••）、tokens 保留，状态窗一键切换
+- 自定义刷新周期：60–1440 分钟可配（状态窗改，默认 600；launchd 任务自动重写重注册）
 - 卡内一键刷新（App Intents）；点卡片深链直达明细窗口
 - 中 / 英双语，随系统语言渲染
 - 数据与终端 `ccusage` 同口径（本地读取，无网络上传、无账号）
@@ -41,7 +43,7 @@ macOS 原生 WidgetKit 桌面小组件：把 [ccusage](https://github.com/ryoppi
 
 ### 贡献者验证路径（不改动系统）
 
-只验证代码能编译、测试能过时，用三件套——不写 `/Applications`、不注册 launchd：
+只验证代码能编译、测试能通过，用三件套——不写 `/Applications`、不注册 launchd：
 
 ```sh
 ./scripts/doctor.sh    # 环境诊断（只读）：工具链 / node / ccusage / launchd / 数据文件，逐项 OK/WARN/FAIL
@@ -58,7 +60,7 @@ brew tap biexuxiaoyao/tap
 brew install --cask biexuxiaoyao/tap/ccusage-widget
 ```
 
-需要 Node.js 与 ccusage（`npm install -g ccusage`）；Homebrew 7+ 首次 tap 后如提示未信任，执行 `brew trust biexuxiaoyao/tap`。cask 会自动注册 launchd 刷新任务（每 600s），卸载用 `brew uninstall --cask biexuxiaoyao/tap/ccusage-widget`（加 `--zap` 连刷新日志一并删除）。
+需要 Node.js 与 ccusage（`npm install -g ccusage`）；Homebrew 7+ 首次 tap 后如提示未信任，执行 `brew trust biexuxiaoyao/tap`。cask 会自动注册 launchd 刷新任务（默认每 600 分钟，状态窗可改），卸载用 `brew uninstall --cask biexuxiaoyao/tap/ccusage-widget`（加 `--zap` 连刷新日志一并删除）。
 
 Release zip 为 ad-hoc 签名、**未公证**：macOS 首开如拦截，右键 `/Applications/CCUsageWidget.app` → 打开一次即可（DMG / 源码路径同理）。
 
@@ -95,7 +97,7 @@ cask 与 `scripts/install.sh` 共用同一 app 路径（`/Applications/CCUsageWi
 
 ```
 ccusage CLI
-   │  launchd job 每 600s 运行 scripts/refresh-usage.sh
+   │  launchd job 按周期运行 scripts/refresh-usage.sh（默认 600 分钟，可配）
    ▼
 scripts/merge-usage.js  →  usage.json（原子写；真实目录 + 沙箱容器镜像双写）
    │                          │
@@ -104,7 +106,7 @@ WidgetKit extension        宿主 app（状态窗口：数值 + Refresh 按钮�
 （桌面/通知中心卡片，只读）
    │  点卡片 widgetURL
    ▼
- ccusage-widget://detail → 明细窗口（30 天趋势 / 按工具占比 / 逐日明细）
+  ccusage-widget://detail → 明细窗口（7/30/90 天可选趋势 / 按工具占比 / 逐日明细）
 ```
 
 ## 数据与隐私

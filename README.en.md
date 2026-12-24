@@ -8,19 +8,21 @@ Native macOS WidgetKit desktop widget: renders local usage from [ccusage](https:
 
 ![ccusage desktop widget (medium card)](assets/readme-card.png)
 
-*Medium card: month/week/day summaries + per-tool share bars; tap the card to open the detail window (30-day trend / daily table).*
+*Medium card: month/week/day summaries + per-tool share bars; tap the card to open the detail window (7/30/90-day selectable trend / daily table).*
 
 **Gallery**
 
 | Status window | Detail window | Privacy mode | Dark mode | Desktop card (medium) | Desktop card (small) |
 | --- | --- | --- | --- | --- | --- |
 | ![Status window](assets/screenshots/status-window.png) | ![Detail window](assets/screenshots/detail-window.png) | ![Privacy mode masks amounts](assets/screenshots/status-privacy-on.png) | ![Status window in dark mode](assets/screenshots/status-window-dark.png) | ![Desktop medium card](assets/screenshots/desktop-medium.png) | ![Desktop small card](assets/screenshots/desktop-small.png) |
-| Month/week/day summaries and refresh | 30-day trend chart, share by tool, daily table | Amounts masked (••••) for screen sharing; tokens kept | Follows the system appearance (schedule-driven when Auto is on) | Three period rows + per-agent panel, live on desktop | Headline month figure + today row + freshness notice, live on desktop |
+| Month/week/day summaries and refresh | 7/30/90-day selectable trend chart, share by tool, daily table | Amounts masked (••••) for screen sharing; tokens kept | Follows the system appearance (schedule-driven when Auto is on) | Three period rows + per-agent panel, live on desktop | Headline month figure + today row, inline freshness notice when stale, live on desktop |
 
 ## Features
 
 - Two widget sizes: small (month cost + today), medium (month/week/day summaries + per-tool share bars)
-- Detail window: three stat tiles, 30-day cost bar chart (Swift Charts), per-tool share, daily table
+- Detail window: three stat tiles, cost bar chart (Swift Charts, 7/30/90-day selectable), per-tool share, daily table
+- Privacy mode: amounts masked (••••) while sharing your screen (tokens kept); one-tap toggle in the status window
+- Custom refresh interval: 60–1440 minutes (status window; default 600; the launchd job is rewritten and re-registered)
 - One-tap in-card refresh (App Intents); tapping the card deep-links to the detail window
 - Chinese / English, rendered in the system language
 - Same numbers as the `ccusage` CLI (local reads only — no uploads, no account)
@@ -58,7 +60,7 @@ brew tap biexuxiaoyao/tap
 brew install --cask biexuxiaoyao/tap/ccusage-widget
 ```
 
-Requires Node.js and ccusage (`npm install -g ccusage`). On Homebrew 7+, if the tap is reported untrusted after tapping, run `brew trust biexuxiaoyao/tap`. The cask registers the launchd refresh job (every 600s) automatically; uninstall with `brew uninstall --cask biexuxiaoyao/tap/ccusage-widget` (add `--zap` to also remove the refresh logs).
+Requires Node.js and ccusage (`npm install -g ccusage`). On Homebrew 7+, if the tap is reported untrusted after tapping, run `brew trust biexuxiaoyao/tap`. The cask registers the launchd refresh job automatically (every 600 minutes by default; changeable in the status window); uninstall with `brew uninstall --cask biexuxiaoyao/tap/ccusage-widget` (add `--zap` to also remove the refresh logs).
 
 The release zip is ad-hoc signed and **not notarized**: if macOS blocks first launch, right-click `/Applications/CCUsageWidget.app` → Open once (same for the DMG / source paths).
 
@@ -95,7 +97,7 @@ See [docs/troubleshooting.md](docs/troubleshooting.md) for troubleshooting; [doc
 
 ```
 ccusage CLI
-   │  launchd job runs scripts/refresh-usage.sh every 600s
+   │  launchd job runs scripts/refresh-usage.sh on the configured interval (600 minutes by default)
    ▼
 scripts/merge-usage.js  →  usage.json (atomic write; dual-written to the real dir + sandbox container mirror)
    │                          │
@@ -104,7 +106,7 @@ WidgetKit extension        Host app (status window: values + Refresh button)
 (Desktop/NC cards, read-only)
    │  tap card → widgetURL
    ▼
- ccusage-widget://detail → detail window (30-day trend / per-tool share / daily table)
+ ccusage-widget://detail → detail window (7/30/90-day selectable trend / per-tool share / daily table)
 ```
 
 ## Data & Privacy
