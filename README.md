@@ -10,6 +10,13 @@ macOS 原生 WidgetKit 桌面小组件：把 [ccusage](https://github.com/ryoppi
 
 *medium 卡片：月/周/日三档汇总 + 按工具份额条；点卡片打开明细窗口（30 天趋势 / 逐日明细）。*
 
+**界面一览**
+
+| 状态窗口 | 明细窗口 | 隐私模式 |
+| --- | --- | --- |
+| ![状态窗口](assets/screenshots/status-window.png) | ![明细窗口](assets/screenshots/detail-window.png) | ![隐私模式金额打码](assets/screenshots/status-privacy-on.png) |
+| 月/周/日汇总与刷新入口 | 30 天趋势图、按工具占比、逐日明细 | 屏幕共享时金额打码（••••），tokens 保留 |
+
 ## 特性
 
 - 两种卡片尺寸：small（月成本 + 今日）、medium（月/周/日汇总 + 按工具份额条）
