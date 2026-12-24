@@ -41,6 +41,7 @@
 ### 📝 文档
 - AI_POLICY.md 补入盲审（2026-12 外部评审）四条规则：真实数据不入测试样本/fixture/文档示例（§4 边界）、大重构 PR/交接须说明回滚方案（§3 验收规则）、CI/签名/entitlements 变更重点审查（§3 验收规则）、新增 Agent 指令/配置默认待维护者审查（§4 边界）
 - README / README.en.md「安装」节新增 Homebrew 安装方式（`brew install --cask biexuxiaoyao/tap/ccusage-widget`，Homebrew tap 分发通道），源码路径标注为贡献者路径
+- README / README.en.md Homebrew 节补两条用户须知：① Release zip 为 ad-hoc 签名未公证，首开被拦时右键 → 打开一次（DMG / 源码路径同理）；② cask 与 `scripts/install.sh` 共用同一 app 路径与同一 launchd 任务（`com.xuyao.ccusage-widget.refresh`），两通道互相覆盖、建议选定其一，`install.sh` 重装会将自定义刷新周期重置回 600s 默认值。tap 仓库（biexuxiaoyao/homebrew-tap）cask 同步补维护方式注释头（每次新 release 更新 version/sha256/url 三处 + fetch/audit/info 门禁）与未公证说明（d529cab 已推送）
 - README「构建与安装」重写为分场景流程：贡献者验证三件套（`doctor.sh` → `build.sh` → `test.sh`，不改系统）与安装（`build.sh` + `install.sh`）分离，`package.sh` 标注为组合入口，补 `uninstall.sh` 说明
 - README 新增「成本统计口径」节：金额 = ccusage 按 API 等价价估算的参考成本，≠ 订阅账单实付、≠ 订阅额度余额；周期按本机时区；unpriced 模型成本按 0；数据全本地
 - README 新增「致谢 / Acknowledgements」节（上游 ccusage + 本项目附加价值）；README 头部与 README.en.md 互加中英切换链接
