@@ -5,6 +5,11 @@
 
 版本号遵循 [Semantic Versioning 2.0.0](https://semver.org/lang/zh-CN/)（MAJOR.MINOR.PATCH）。变更分类：✨ 新功能 · 🐛 修复 · 💥 破坏性变更 · 📝 文档 · 🔧 构建/工具。
 
+## [未发布]
+
+### 🔧 构建/工具
+- `scripts/make-dmg.sh` 产物口径对齐 GitHub Release：现同时产出 zip（`ditto -c -k --keepParent`，顶层 `CCUsageWidget.app/`，与历史 Release zip 结构一致）及 dmg/zip 两个 `.sha256`，sha256 均为裸文件名格式（`shasum -a 256 -c` 在 build/ 下直接可验）；此前仅产 dmg 且其 sha256 含 `build/` 路径前缀，Release 四资产需手工重生成（v1.1.0 遗留③）。dmg 布局与 UDZO 参数不变
+
 ## [1.1.0] - 2026-12-24
 
 ### ⚡ 性能

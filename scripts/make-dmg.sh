@@ -1,12 +1,18 @@
 #!/bin/zsh
-# make-dmg.sh — package the built Release app into a drag-install DMG.
+# make-dmg.sh — package the built Release app into the GitHub Release
+# artifact set: drag-install DMG + ditto zip + both .sha256 checksums.
 # Requires a prior build (./scripts/build.sh); run ./scripts/install.sh too
 # so the build-tree patches (NSExtension plist, bundled scripts, icon) and the
 # ad-hoc signature travel in the bundle. This script does NOT re-sign: it
 # packages whatever install.sh left behind, as-is.
-# Output: build/CCUsageWidget-<version>-macOS.dmg (+ matching .sha256),
-# naming aligned with the GitHub Release zip assets
-# (CCUsageWidget-<version>-macOS.zip / .zip.sha256).
+# Output (all in build/, naming aligned with the GitHub Release assets):
+#   CCUsageWidget-<version>-macOS.dmg        (+ .dmg.sha256)
+#   CCUsageWidget-<version>-macOS.zip        (+ .zip.sha256)
+# Checksum convention: plain `shasum -a 256` output with the BARE filename
+# ("<hash>  CCUsageWidget-<version>-macOS.dmg"), so the .sha256 files upload
+# verbatim as Release assets and `cd build && shasum -a 256 -c *.sha256`
+# passes. (The v1.1.0 release regenerated these by hand; see handoff
+# 2026-12-24-dmg-sha-fix.md.)
 # Version source: CFBundleShortVersionString in the app's Info.plist.
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -28,6 +34,7 @@ if [[ -z "$VERSION" ]]; then
 fi
 
 OUT="build/CCUsageWidget-${VERSION}-macOS.dmg"
+ZIP="build/CCUsageWidget-${VERSION}-macOS.zip"
 STAGE="$(mktemp -d)"
 cleanup() { rm -rf "$STAGE"; }
 trap cleanup EXIT
@@ -36,12 +43,23 @@ trap cleanup EXIT
 cp -R "$APP" "$STAGE/"
 ln -s /Applications "$STAGE/Applications"
 
-rm -f "$OUT" "$OUT.sha256"
+rm -f "$OUT" "$OUT.sha256" "$ZIP" "$ZIP.sha256"
 hdiutil create -volname "CCUsage Widget" -srcfolder "$STAGE" -ov -format UDZO \
   "$OUT" >>/tmp/ccusage-widget-dmg.log 2>&1 || { tail -20 /tmp/ccusage-widget-dmg.log; exit 1; }
 
-# Same checksum convention as the release zip assets: plain shasum -a 256
-# output ("<hash>  <filename>") written next to the DMG.
-shasum -a 256 "$OUT" > "$OUT.sha256"
+# Release zip asset: ditto -c -k --keepParent on the same install.sh-patched
+# bundle, top-level CCUsageWidget.app/ (matches the v1.0.1/v1.1.0 zips).
+ditto -c -k --keepParent "$APP" "$ZIP"
 
-echo "dmg ok: $OUT + $OUT.sha256 (log: /tmp/ccusage-widget-dmg.log)"
+# Checksums with bare filenames: cd into build/ so shasum records only the
+# file name, making each .sha256 directly usable as a Release asset and
+# `shasum -a 256 -c` verifiable from build/.
+DMG_NAME="${OUT##*/}"
+ZIP_NAME="${ZIP##*/}"
+(
+  cd build || exit 1
+  shasum -a 256 "$DMG_NAME" > "$DMG_NAME.sha256"
+  shasum -a 256 "$ZIP_NAME" > "$ZIP_NAME.sha256"
+)
+
+echo "release artifacts ok: $OUT (+.sha256) and $ZIP (+.sha256), bare-filename checksums; verify: cd build && shasum -a 256 -c *.sha256 (log: /tmp/ccusage-widget-dmg.log)"
