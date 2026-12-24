@@ -13,7 +13,7 @@ jobs:
     runs-on: macos-26
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Install xcodegen
         run: brew install xcodegen
       # test.sh bundles both former steps (xcodegen generate + xcodebuild test
