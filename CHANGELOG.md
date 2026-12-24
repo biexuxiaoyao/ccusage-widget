@@ -38,6 +38,7 @@
 - 新增 `scripts/make-dmg.sh`：将 Release 产物打包为拖拽安装 DMG——`build/CCUsageWidget-<版本>-macOS.dmg`（UDZO，内含 /Applications 符号链接）+ 同名 `.sha256`（`shasum -a 256`，与 Release zip 资产同口径），命名对齐现有 `CCUsageWidget-1.0.1-macOS.zip`；版本号读自 app Info.plist 的 `CFBundleShortVersionString`（缺失即报错），`project.yml` 相应为宿主 app 补 `MARKETING_VERSION: "1.0.1"`（GENERATE_INFOPLIST_FILE 此前不产出该键；发版 bump tag 时需同步改这里）；不重签名（沿用 install.sh 的 ad-hoc 产物）；独立脚本，`package.sh` 的 build+install 组合语义不变
 
 ### 📝 文档
+- AI_POLICY.md 补入盲审（2026-12 外部评审）四条规则：真实数据不入测试样本/fixture/文档示例（§4 边界）、大重构 PR/交接须说明回滚方案（§3 验收规则）、CI/签名/entitlements 变更重点审查（§3 验收规则）、新增 Agent 指令/配置默认待维护者审查（§4 边界）
 - README / README.en.md「安装」节新增 Homebrew 安装方式（`brew install --cask biexuxiaoyao/tap/ccusage-widget`，Homebrew tap 分发通道），源码路径标注为贡献者路径
 - README「构建与安装」重写为分场景流程：贡献者验证三件套（`doctor.sh` → `build.sh` → `test.sh`，不改系统）与安装（`build.sh` + `install.sh`）分离，`package.sh` 标注为组合入口，补 `uninstall.sh` 说明
 - README 新增「成本统计口径」节：金额 = ccusage 按 API 等价价估算的参考成本，≠ 订阅账单实付、≠ 订阅额度余额；周期按本机时区；unpriced 模型成本按 0；数据全本地
